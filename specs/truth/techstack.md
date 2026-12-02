@@ -72,9 +72,9 @@
 | --- | --- | --- |
 | 後端 BDD techstack | `Cucumber-JVM` ＋ `Spring Boot Test` | 後端 E2E：跑後端 Gherkin，以真實 HTTP 打 API，並斷言資料庫權威狀態與 outbox |
 | 後端 E2E 依賴 | `Testcontainers`（PostgreSQL、Kafka、`fake-gcs-server`） | 測試時啟動真的資料庫、訊息佇列與照片儲存模擬服務；照片真的寫進模擬服務再讀出比對 |
-| 員工 App BDD techstack | Flutter `integration_test` ＋ `cucumber_gherkin`（Cucumber 官方 Gherkin 解析器的 Dart 版）＋ 自寫的薄 runner，放在 `app/mobile/integration_test/` | 員工 App E2E 主線：跑 `specs/truth/features/ios-app/` 的 Gherkin，測試與 App 編成同一個執行檔，在模擬器或實機上操作真的畫面、連真的後端與資料庫；一套 Gherkin ＋ 一套 Dart step definitions 驅動 iOS 與 Android；步驟以正規表示式比對，沒有對應步驟或同時對到兩個步驟都算失敗；feature 原文在跑測試前由 `app/mobile/tool/embed_features.dart` 轉成 Dart 常數，因為手機上讀不到 repo 的檔案；不等畫面完全靜止（App 有輪詢與計時器），改成等指定的節點出現且點得到 |
+| 員工 App BDD techstack | Flutter `integration_test` ＋ `cucumber_gherkin`（Cucumber 官方 Gherkin 解析器的 Dart 版）＋ 自寫的薄 runner，放在 `app/mobile/integration_test/` | 員工 App E2E 主線：跑 `specs/truth/features/ios-app/` 的 Gherkin，測試與 App 編成同一個執行檔，在 iOS 模擬器上操作真的畫面、連真的後端與資料庫（Android 與實機沒有跑過；橋接服務只聽電腦本機，實機連不到）；步驟的句型可用 `{string}`、`{int}`、`{word}` 或正規表示式，沒有對應步驟或同時對到兩個步驟都算失敗；feature 原文在跑測試前由 `app/mobile/tool/embed_features.dart` 轉成 Dart 常數，因為手機上讀不到 repo 的檔案；不等畫面完全靜止（App 有輪詢與計時器），改成等指定的節點出現且點得到 |
 | 員工 App 系統層 BDD techstack | `Appium` ＋ `Cucumber-JVM`（iOS：vanilla `XCUITest` driver；Android：vanilla `UiAutomator2` driver），Maven 模組 `app/bdd/` | 只跑要靠手機系統本身、或要把 App 真的關掉重開的劇本：點系統通知橫幅進 App、重開 App 後仍留著的本機狀態、用系統鍵盤登入的冒煙測試；driver 讀取 Flutter `Semantics(identifier:)` 曝露到原生 accessibility API 的節點；其餘劇本不在這條線跑 |
-| App 元素定位 | `Semantics(identifier:)` 掛 dot＋kebab accessibility id；Dart step 以 `find.bySemanticsIdentifier(id)` 定位，系統層那條線由 Java step 層 `byTestId()` helper 分流 | 主線兩平台用同一個 Dart 呼叫，文字從節點的 semantics label 讀；系統層那條線 iOS 以 `AppiumBy.accessibilityId(id)` 定位（對應 `accessibilityIdentifier`），Android 以 resource-id 比對定位（`identifier` 落成 `resource-id`，不是 `content-desc`），兩平台 locator 不同，不可共用同一個呼叫 |
+| App 元素定位 | `Semantics(identifier:)` 掛 dot＋kebab accessibility id；Dart step 以 `find.bySemanticsIdentifier(id)` 定位，系統層那條線由 Java step 層 `byTestId()` helper 分流 | 主線兩平台用同一個 Dart 呼叫，文字從節點的 semantics label 讀；id 給不出來的內容（列的順序、元件收到的後端資料、沒有 id 的徽章與分頁列）直接讀畫面上的元件；系統層那條線 iOS 以 `AppiumBy.accessibilityId(id)` 定位（對應 `accessibilityIdentifier`），Android 以 resource-id 比對定位（`identifier` 落成 `resource-id`，不是 `content-desc`），兩平台 locator 不同，不可共用同一個呼叫 |
 | App 測試後門 | `--dart-define` 隔離的 debug build ＋ localhost debug HTTP endpoint | 可注入裝置時間、強制離線、強制第 N 張照片上傳失敗；Wave 1 App 骨架即內建，不得後補；不做成隱藏 UI；主線的 Dart step definitions 與 App 在同一個行程，直接呼叫後門背後的同一段程式（例如離線開關），推播從 App 收推播的同一條 MethodChannel 送入；系統層那條線的 Java step definitions 打 HTTP endpoint |
 | 櫃檯 Web BDD techstack | `Cucumber-JVM` ＋ `Playwright for Java`，獨立 Maven 模組 `app/web-bdd/` | 櫃檯 Web E2E：跑 `specs/truth/features/frontdesk-web/` 的 Gherkin，開真的瀏覽器操作畫面、連真的後端與資料庫；Java step definitions 放在自己的 glue 套件（Cucumber 用來找每句 Gherkin 對應哪段 Java 程式的 Java 套件；不在手機 App 測試線的 `com.athena.app.bdd` 底下），不會啟動 Appium |
 | 櫃檯 Web 驗收的視窗與輸入 | Playwright 的兩組瀏覽器設定：1280×720 以滑鼠操作；1180×820、WebKit 引擎（Safari 所用的瀏覽器引擎，用來近似 iPad 上的 Safari，但不等於真機）、開啟觸控 | 驗收至少涵蓋電腦最小尺寸與 iPad 橫向；觸控拖曳能否由自動化驅動由建立專案時的半日 spike 確認，真機 iPad 的觸控手感另需人工驗一次 |
@@ -98,7 +98,7 @@
 - `appium-flutter-driver`、`appium-flutter-integration-driver`：前者建在已棄用的 `flutter_driver` SDK 上且只能測 debug/profile build，後者是經 Appium 去驅動編進 App 的測試 harness；主線已直接用 `integration_test`，不需要再經 Appium 繞一層，系統層那條線維持 vanilla XCUITest／UiAutomator2 從 App 外面驅動
 - `bdd_widget_test`：把步驟文字轉成 Dart 函式名，只收英數字，中文步驟轉不出可用的名稱
 - `gherkin` 套件（含建在它上面的 `flutter_gherkin`）：2022 年後沒有更新，不認得 `Rule:` 語法，改用 Cucumber 官方解析器的 Dart 版 `cucumber_gherkin`
-- 以 Appium 當員工 App 驗收主線：每個劇本約 14–20 秒、全量 60–90 分鐘，同一個劇本用 `integration_test` 約 1 秒；Appium 只留給系統層的少數劇本
+- 以 Appium 當員工 App 驗收主線：同一台開發機上全量實測約 38 分鐘，`integration_test` 含建置約 8 分鐘，而且看不到 App 內部的版面超出與元件誤用；Appium 只留給系統層的少數劇本
 - 純 Dart `image` 套件做照片壓縮：release build 下 decode/encode 過慢，改用 `image_picker` 本身的縮放與壓縮
 - `camera`、`flutter_image_compress`：員工只需要系統相機與系統相簿，不需要 App 內嵌取景畫面；浮水印不畫進照片，就不需要另外重新編碼
 - 讓 App 直接向雲端儲存下載照片的臨時網址（signed URL）：照片經後端轉送，等流量成為問題再改

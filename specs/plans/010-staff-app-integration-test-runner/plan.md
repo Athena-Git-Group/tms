@@ -4,7 +4,7 @@
 **Truth Root**: `specs/truth`
 **Truth Delta**: `specs/plans/010-staff-app-integration-test-runner/truth-delta.md`
 
-讀者先讀 `spec.md` 的「為什麼這樣定？」，技術選型讀 `research.md`。下面這些事已經定了，本檔只寫落點與理由：主線用 `integration_test` 加自寫的薄 runner、劇本以 `@appium` 標籤分線、一次搬完、後端資料準備經橋接服務重用 `BackendChannel`、不改 `app/mobile/lib/`。
+讀者先讀 `spec.md` 的「為什麼這樣定？」，技術選型讀 `research.md`。下面這些事已經定了，本檔只寫落點與理由：主線用 `integration_test` 加自寫的薄 runner、劇本以 `@appium` 標籤分線、一次搬完、後端資料準備經橋接服務重用 `BackendChannel`、不改 App 的功能（`app/mobile/lib/` 只修搬過去才抓到的三個缺陷，見 `spec.md`）。
 
 本檔回答五個實作問題：程式放在哪裡、主線怎麼一次跑完全部劇本、怎麼在沒有模擬器的情況下檢查步驟有沒有漏、橋接服務怎麼搬進 repo、Appium 線怎麼瘦身。最後列出現況的落差與可能出錯的地方。
 
@@ -43,7 +43,10 @@ app/mobile/
 │   │   └── finders.dart              依 id 找元素、等待、點擊、讀文字
 │   └── steps/
 │       ├── common_steps.dart         共用 dsl.md 的句型
-│       └── <模組英文名>_steps.dart   十個模組各一支，檔名同 Java 步驟目錄（pool、repair…）
+│       ├── all_steps.dart            全部步驟的註冊點，入口與步驟比對檢查共用
+│       ├── <模組英文名>_steps.dart   十個模組各一支，檔名同 Java 步驟目錄（pool、repair…）
+│       ├── <模組英文名>_support.dart 句數多的模組自己的 helper（manager、taskexecution、repair）
+│       └── repair_given|when|then_steps.dart  工務單有 76 句，依 Given／When／Then 拆三支，由 repair_steps.dart 彙總
 ├── test/bdd_dry_run_test.dart        不需要模擬器的步驟比對檢查
 ├── tool/embed_features.dart
 └── run-bdd.sh                        主線的執行腳本
@@ -147,7 +150,7 @@ runner 從 pickle 的標籤判斷：帶 `@appium` 的劇本不註冊成測試，
 
 ## 橋接服務怎麼搬進 repo？
 
-spike 的 `SeedBridge.java` 約 70 行，放在暫存目錄。搬到 `app/bdd-support/` 的 `bridge` 套件，另加 `run-bridge.sh` 用一般的 `java -cp` 啟動（用 `mvn exec:java` 啟動時找不到 PostgreSQL 驅動）。
+橋接服務是 `app/bdd-support/` 的 `bridge/SeedBridge.java`，約 110 行，另有 `run-bridge.sh` 用一般的 `java -cp` 啟動（用 `mvn exec:java` 啟動時找不到 PostgreSQL 驅動）。
 
 要補三件 spike 沒做的事：
 
@@ -167,13 +170,13 @@ spike 的 `SeedBridge.java` 約 70 行，放在暫存目錄。搬到 `app/bdd-su
 | 用 `simctl` 讀寫、刪除本機偏好，再重開 App | 用 `SharedPreferences` 讀寫、刪除，再讓 App 回到剛開的狀態 |
 | `simctl push` 加點系統橫幅 | 從 `com.athena.tms/push` 送入 `onPushOpened` |
 | 用剪貼簿貼上中文、等鍵盤版面穩定 | `enterText`，不需要這些繞路 |
-| XCUITest 的元素類別與 predicate（例如找某個 label 的按鈕） | 用 id 或 semantics label 找；Java 步驟繞過 XCUITest 限制的寫法不要照搬 |
+| XCUITest 的元素類別與 predicate（例如找某個 label 的按鈕） | 用 id 或 semantics label 找；id 給不出來的內容（列的順序、元件收到的資料、沒有 id 的徽章）直接讀元件；Java 步驟繞過 XCUITest 限制的寫法不要照搬 |
 
 每個 Then 仍要查後端權威狀態，Java 步驟查了什麼，Dart 步驟就要查什麼。
 
 ## Appium 線怎麼瘦身？
 
-等主線全綠之後才動。`run-all.sh` 與 runner 加上只跑 `@appium` 的篩選（Cucumber 的 `cucumber.filter.tags`）。`run-module.sh` 與 `run-f3.sh` 刪掉，3 個劇本不需要分模組跑。
+等主線全綠之後才動。只跑 `@appium` 的篩選寫在 runner `RunTruthFeaturesTest`（Cucumber 的 `cucumber.filter.tags`）；runner 的設定會蓋過命令列參數，所以 `run-all.sh` 不重複傳。`run-module.sh` 與 `run-f3.sh` 刪掉，3 個劇本不需要分模組跑。
 
 Java 步驟用 Cucumber 的 dry-run 加「未使用步驟」報表找出沒有被 3 個劇本用到的，連同只被它們用到的 helper 一起刪。`AppiumWorld.java` 裡沒人呼叫的方法跟著刪。`BackendChannel` 不動，櫃檯 Web 還在用。
 
@@ -194,8 +197,8 @@ Java 步驟用 Cucumber 的 dry-run 加「未使用步驟」報表找出沒有�
 ## 哪裡可能出錯？
 
 - **一個行程跑 262 個劇本，狀態漏清**：某個劇本留下的計時器、輪詢或本機偏好影響後面的劇本，表現是單獨跑會過、全量跑不過。對策是全量連跑三輪，並在 `implement-notes.md` 記下每個只在全量失敗的劇本與原因。
-- **搬過去才發現的 App 產品問題**：spike 已經遇到一個（待認領切分類的競態）。這一版不修 App；步驟可以等載入完成再操作，但不能為了讓劇本過而少驗東西。每個都記進 `implement-notes.md`。
+- **搬過去才發現的 App 產品問題**：spike 已經遇到一個（待認領切分類的競態）。步驟可以等載入完成再操作，但不能為了讓劇本過而少驗東西。每個都記進 `implement-notes.md` 交給使用者決定；會讓主線劇本失敗的三個已在這一版修掉，見 `spec.md`。
 - **行程內重建畫面驗不到原本要驗的事**：用「刪偏好後重開 App」當前置的 10 個劇本。真的驗不到就加 `@appium` 留在 Appium 線，並回頭改 `spec.md` 的數字與 `truth-delta.md`。
 - **Java 步驟靠 XCUITest 特性才成立的斷言**：例如「元素在畫面上但不可見」。移植時回到 `dsl.md` 的「必查」，用 Flutter 的方式達到同一件事。
 - **橋接服務與後端版本不一致**：`BackendChannel` 直接寫資料庫，後端資料表改了而橋接服務沒重新編譯就會出錯。`run-bridge.sh` 每次啟動前先編譯。
-- **暫存目錄被清掉**：spike 的橋接服務還在暫存目錄，重開機可能消失。它只有約 70 行，照本檔與 `research.md` 可以重寫。
+- **重用已經在跑的橋接服務**：`run-bdd.sh` 發現埠上已有橋接服務就直接用，不會重新編譯。改過 `BackendChannel` 之後要先關掉舊的那一個，否則用到的是舊程式。

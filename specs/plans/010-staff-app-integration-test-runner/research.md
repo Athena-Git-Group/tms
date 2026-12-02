@@ -8,7 +8,7 @@
 
 - **Decision**: `specs/truth/features/ios-app/` 的劇本以 Flutter `integration_test` 為主線。測試與 App 編成同一個執行檔，在模擬器或實機上操作真的畫面、連真的後端與資料庫。程式放在 `app/mobile/integration_test/`。
 - **Rationale**:
-  - 速度：spike 的 20 個劇本每個約 1 秒（「待認領空狀態」3 個劇本 0.7–1.3 秒；離線與推播 17 個劇本一輪 17–19 秒）。Appium 線全量平均每個劇本約 14–20 秒，全量 60–90 分鐘。
+  - 速度：spike 的 20 個劇本每個約 1 秒（「待認領空狀態」3 個劇本 0.7–1.3 秒；離線與推播 17 個劇本一輪 17–19 秒）。Appium 線全量在同一台機器實測 38 分鐘、平均每個劇本約 9 秒（執行腳本註解的估計是 60–90 分鐘）；搬完後主線全量含建置約 8 分鐘。
   - 穩定度：「待認領空狀態」連跑 8 次、離線與推播 17 個劇本連跑 5 次都全過。故意改錯預期時會失敗，並印出預期值與實際值。
   - 找得到 Appium 找不到的問題：spike 抓到待認領畫面 `_fetch()` 沒擋晚到的舊回應（切分類後畫面可能顯示上一個分類的資料）。Appium 每步之間的延遲把這個時序問題蓋住了。
   - App 產品程式不用為此修改：spike 沒有動 `app/mobile/lib/`。
@@ -26,7 +26,7 @@
   - `ios-app` 的 23 支 feature 全部解析成功，展開後 265 個劇本，與另外直接數檔案的結果一致。`# language: zh-TW`、`Rule:`、場景大綱、資料表都正常。
   - 官方解析器與 Cucumber-JVM 用的是同一套文法，後端、Web 與 App 三條線對同一份 feature 的解讀不會分歧。
   - feature 要先轉成 Dart 常數，是因為測試跑在手機上，讀不到 repo 裡的檔案。
-  - 薄 runner 目前沒有的：Cucumber expression（`{string}` 這種寫法，現在全用正規表示式）、HTML 報表、依標籤篩選、hook。搬遷時依需要補。
+  - 薄 runner 支援 `{string}`、`{int}`、`{word}` 這三種 Cucumber expression 寫法（編成正規表示式比對）與 `@appium` 標籤篩選；沒有 HTML 報表與通用的 hook。
 - **Alternatives considered**:
   - `bdd_widget_test`：把步驟文字轉成 Dart 函式名，只收英數字，中文步驟轉不出可用的名稱。
   - `gherkin` 套件（與建在它上面的 `flutter_gherkin`）：2022 年後沒有更新，不認得 `Rule:`，而現有 feature 全面使用 `Rule:`。
@@ -39,7 +39,7 @@
   - spike 的橋接服務約 70 行，以反射依方法名與參數個數找方法，`BackendChannel` 本身沒有修改。
   - 要用一般的 `java -cp` 啟動：用 `mvn exec:java` 啟動時 `DriverManager` 找不到 PostgreSQL 驅動。
   - 還沒驗證：時間型別（`OffsetDateTime`）的參數；同名同參數個數的多載方法。
-  - 橋接服務放 `app/bdd-support/` 是這一版的預設，spike 時它在暫存目錄，還沒搬進 repo。
+  - 橋接服務放在 `app/bdd-support/` 的 `bridge` 套件。
 - **Alternatives considered**:
   - 用 Dart 重寫資料準備：多一份要維護的程式，而且櫃檯 Web 那條線仍要 Java 版。
   - 讓 Dart 步驟只打正式 API 建資料：很多前置狀態（指定狀態的單、撥後端時鐘）正式 API 做不到，現在就是直接寫資料庫。
