@@ -50,3 +50,6 @@ app.*.map.json
 # Firebase 設定檔（含金鑰）不進版控，放法見 ios/Runner/README-firebase.md 與 android/app/README-firebase.md
 ios/Runner/GoogleService-Info.plist
 android/app/google-services.json
+
+# 由 tool/embed_features.dart 從 specs/truth/features/ios-app 產生
+integration_test/features.g.dart
