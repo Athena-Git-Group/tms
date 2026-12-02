@@ -7,6 +7,51 @@ import 'package:tms_staff_app/features/login/login_screen.dart';
 import 'package:tms_staff_app/features/login/login_widgets.dart';
 
 void main() {
+  testWidgets('系統回報的鍵盤高度大到只剩一點空間時，登入頁不超出版面，登入鈕仍在', (tester) async {
+    // iPhone 17：鍵盤彈出收起的過程中實測過回報 638 高，可用高度只剩 174。
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 62, bottom: 34);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 640);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const CupertinoApp(home: LoginScreen()));
+    await tester.pump();
+
+    // 版面超出時測試框架會自己判失敗。
+    expect(tester.takeException(), isNull);
+    expect(find.text('登入'), findsWidgets);
+  });
+
+  testWidgets('可用高度忽大忽小時，打到一半的員工編號與輸入焦點都還在', (tester) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const CupertinoApp(home: LoginScreen()));
+    await tester.pump();
+    final field = find.byType(EditableText).first;
+    await tester.showKeyboard(field);
+    tester.testTextInput.enterText('H-05');
+    await tester.pump();
+
+    // 鍵盤高度先衝到只剩一點空間，再回到正常。
+    tester.view.viewInsets = const FakeViewPadding(bottom: 640);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pump();
+
+    // 輸入連線還接在同一個輸入框上：接著打的字要進得去。
+    tester.testTextInput.enterText('H-0532');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).controller.text, 'H-0532');
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus, isTrue);
+  });
+
   tearDown(() {
     TestHooks.instance.reset();
   });

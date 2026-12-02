@@ -238,6 +238,34 @@ void main() {
       handle.dispose();
     });
   });
+  group('維修中的那張卡在手機寬度上不超出版面', () {
+    testWidgets('地點名稱很長、已做分鐘也很長時，地點以刪節號收尾', (tester) async {
+      // iPhone 17 的邏輯寬度；預設的測試畫面是 800 寬，量不出這個問題。
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pump(
+        tester,
+        _today(
+          tickets: [
+            _ticket(
+              state: 'doing',
+              roomNo: '一樓大廳公共洗手間',
+              title: '洗手台水龍頭關不緊一直滴水',
+              workedMinutes: 1250,
+            ),
+          ],
+        ),
+      );
+
+      // 版面超出時測試框架會自己判失敗；這裡再確認該看到的都還在。
+      expect(tester.takeException(), isNull);
+      expect(find.text('1250 分'), findsOneWidget);
+      expect(find.text('繼續處理'), findsOneWidget);
+    });
+  });
+
 }
 
 EngineeringTicket _ticket({

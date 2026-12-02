@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 
@@ -116,6 +117,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// 語言鈕（44）加置底列（登入鈕、忘記密碼與上下留白，約 133 到 150）放得下的最小高度。
+  static const double _minBodyHeight = 200;
+
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
@@ -129,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
               remembered: remembered,
               switchedToOtherAccount: _switchedToOtherAccount,
             );
-            return Column(
+            final body = Column(
               children: <Widget>[
                 Align(
                   alignment: Alignment.centerRight,
@@ -146,6 +150,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: _scrollArea(copy, remembered)),
                 _actionBar(copy, remembered),
               ],
+            );
+            // 鍵盤彈出收起的過程中，系統回報的鍵盤高度可能短暫比實際大很多，剩下的高度放不下
+            // 語言鈕加置底列。這時維持最小高度、貼齊底部並裁掉上緣，登入鈕仍看得到，版面不超出。
+            // 高度夠不夠都走同一個結構：中途換結構會重建輸入框，打到一半的字與游標會掉。
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final height = math.max(constraints.maxHeight, _minBodyHeight);
+                return ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.bottomCenter,
+                    minHeight: height,
+                    maxHeight: height,
+                    child: body,
+                  ),
+                );
+              },
             );
           },
         ),

@@ -328,11 +328,15 @@ class _TicketHeroCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              place,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: placeStyle,
+            // 地點字級大，名稱一長（例如公共區域）加上右邊的已做分鐘就會超出卡片寬度；
+            // 讓地點可以縮並以刪節號收尾，不把後面的內容擠出去。
+            Flexible(
+              child: Text(
+                place,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: placeStyle,
+              ),
             ),
             const SizedBox(width: TmsSpacing.md),
             Expanded(
