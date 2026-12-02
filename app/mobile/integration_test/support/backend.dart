@@ -4,12 +4,15 @@ import 'dart:convert';
 import 'dart:io';
 
 const _bridgeUrl = String.fromEnvironment('SEED_BRIDGE_URL', defaultValue: 'http://127.0.0.1:9098');
+// 橋接服務每一輪的 token，run-bdd.sh 產生後同時交給橋接服務與這裡；沒帶或不對，橋接服務回 401。
+const _bridgeToken = String.fromEnvironment('SEED_BRIDGE_TOKEN');
 
-Future<String> postJson(String url, Object body) async {
+Future<String> postJson(String url, Object body, {Map<String, String> headers = const {}}) async {
   final client = HttpClient();
   try {
     final request = await client.postUrl(Uri.parse(url));
     request.headers.contentType = ContentType.json;
+    headers.forEach(request.headers.set);
     request.add(utf8.encode(jsonEncode(body)));
     final response = await request.close();
     final text = await utf8.decoder.bind(response).join();
@@ -25,7 +28,11 @@ Future<String> postJson(String url, Object body) async {
 /// 以方法名呼叫 BackendChannel 的 public 方法。時間傳 ISO-8601 字串；
 /// 回傳的物件（例如 CreatedStaff）是 Map，可以原樣再傳回去當參數。
 Future<dynamic> backend(String method, [List<Object?> args = const []]) async {
-  final text = await postJson('$_bridgeUrl/call', {'method': method, 'args': args});
+  final text = await postJson(
+    '$_bridgeUrl/call',
+    {'method': method, 'args': args},
+    headers: const {'X-Seed-Bridge-Token': _bridgeToken},
+  );
   return text.isEmpty ? null : jsonDecode(text);
 }
 

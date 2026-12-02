@@ -304,6 +304,9 @@ class _TicketHeroCard extends StatelessWidget {
 
   static const double _playIconSize = 18;
 
+  /// 維修中那張卡上，地點最多佔地點／標題／計時那一列寬度的比例。
+  static const double _placeMaxWidthFactor = 0.5;
+
   @override
   Widget build(BuildContext context) {
     final place = ticket.roomNo ?? '公共區域';
@@ -325,43 +328,48 @@ class _TicketHeroCard extends StatelessWidget {
       eyebrow: '維修中',
       onTap: () => _openTicket(context, ticket.taskId),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            // 地點字級大，名稱一長（例如公共區域）加上右邊的已做分鐘就會超出卡片寬度；
-            // 讓地點可以縮並以刪節號收尾，不把後面的內容擠出去。
-            Flexible(
-              child: Text(
-                place,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: placeStyle,
-              ),
-            ),
-            const SizedBox(width: TmsSpacing.md),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: _titleDrop),
+        LayoutBuilder(
+          builder: (context, constraints) => Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // 地點字級大，名稱一長（例如公共區域）加上右邊的已做分鐘就會超出卡片寬度；
+              // 地點最多佔這一列的一定比例、超過以刪節號收尾，標題吃掉其餘空間，計時固定靠右。
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * _placeMaxWidthFactor,
+                ),
                 child: Text(
-                  ticket.title,
+                  place,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TmsText.subheadline.copyWith(
-                    color: TmsColors.brandContainer,
+                  style: placeStyle,
+                ),
+              ),
+              const SizedBox(width: TmsSpacing.md),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _titleDrop),
+                  child: Text(
+                    ticket.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TmsText.subheadline.copyWith(
+                      color: TmsColors.brandContainer,
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (workedMinutes != null) ...[
-              const SizedBox(width: TmsSpacing.md),
-              Text(
-                '$workedMinutes 分',
-                style: TmsText.displayTimerCompact.copyWith(
-                  color: TmsColors.brandOnPrimary,
+              if (workedMinutes != null) ...[
+                const SizedBox(width: TmsSpacing.md),
+                Text(
+                  '$workedMinutes 分',
+                  style: TmsText.displayTimerCompact.copyWith(
+                    color: TmsColors.brandOnPrimary,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
         TmsPillButton(
           label: '繼續處理',
