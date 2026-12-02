@@ -67,7 +67,7 @@
   <ul class="rules">
     <li><b>每句步驟都通過，場景仍可能失敗</b>：主線以 <code>flutter test</code> 的判定為準。測試與 App 在同一個行程，框架抓得到 App 內部的錯誤（版面超出螢幕、元件釋放後又被使用），抓到就把那個場景判失敗。<code>run-bdd.sh</code> 的結果行會另外列出這種失敗有幾個；要修的是 App，不是步驟。</li>
     <li><b>單獨跑會過、全部一起跑才失敗</b>：主線所有場景共用一個 App 行程，多半是前一個場景留下的狀態沒清乾淨，先看 <code>app/mobile/integration_test/support/world.dart</code> 的 <code>reset</code>。</li>
-    <li><b>橋接服務能直接改資料庫、沒有驗證</b>：<code>app/bdd-support/run-bridge.sh</code> 只聽 127.0.0.1:9098，由 <code>run-bdd.sh</code> 自動起停；不要在共用機器或正式環境開。</li>
+    <li><b>橋接服務能直接改資料庫</b>：<code>app/bdd-support/run-bridge.sh</code> 只聽 127.0.0.1:9098，呼叫要帶每一輪隨機產生的通行碼，由 <code>run-bdd.sh</code> 自動起停；不要在共用機器或正式環境開。</li>
   </ul>
   <p class="group-t">simulator 的怪癖（都只跟 Appium 線有關）</p>
   <ul class="rules">
@@ -145,7 +145,7 @@
     <div class="in"><div class="tablewrap"><table>
       <thead><tr><th>#</th><th>沒確認的事</th><th>目前知道的</th><th>建議怎麼查</th></tr></thead>
       <tbody>
-        <tr><td class="id">U3</td><td>App 驗收隔離堆疊（8081／5434／9094）怎麼起</td><td>repo 裡沒有腳本，而且只有 Appium 線的腳本能改連它，主線的橋接服務沒有改連資料庫的參數；原本的啟動腳本放在暫存目錄、已遺失。只知道容器名是 <code>tms-bdd-postgres</code>、<code>tms-bdd-kafka</code>，後端是用 <code>spring-boot:run</code> 從 <code>tms/target/classes</code> 起並開測試時鐘</td><td><code>docker ps -a</code> 看容器是否還在；需要的話寫一支腳本補進 repo，並讓 <code>run-bridge.sh</code> 收後端與資料庫位址</td></tr>
+        <tr><td class="id">U3</td><td>App 驗收隔離堆疊（8081／5434／9094）怎麼起</td><td>repo 裡沒有腳本；兩條線都能用環境變數改連它，但主線改連的這條路還沒有對著它完整跑過一輪；原本的啟動腳本放在暫存目錄、已遺失。只知道容器名是 <code>tms-bdd-postgres</code>、<code>tms-bdd-kafka</code>，後端是用 <code>spring-boot:run</code> 從 <code>tms/target/classes</code> 起並開測試時鐘</td><td><code>docker ps -a</code> 看容器是否還在；需要的話寫一支腳本補進 repo，再用主線對著它跑一輪確認</td></tr>
         <tr><td class="id">U6</td><td>CI</td><td><code>.github/</code> 只有 <code>modernize</code> 目錄，沒有 workflow；別處有沒有 CI 不確定</td><td>問團隊或查 Git 平台設定</td></tr>
       </tbody>
     </table></div></div>

@@ -250,11 +250,11 @@ BDD_SCENARIO='阿美打開空的待認領' app/mobile/run-bdd.sh 待認領   <sp
 
 <span class="c"># 不需要 simulator、後端或橋接服務：只檢查每句步驟是不是剛好對到一個 Dart 步驟</span>
 cd app/mobile &amp;&amp; flutter test test/bdd_dry_run_test.dart</pre></div>
-        <p>參數是「feature 路徑裡含這段文字」的篩選，所以模組名、檔名都能用。可覆寫的環境變數有三個：<code>UDID</code>（哪一台 simulator；沒給就用第一台已開機的，都沒開就用名字是 iPhone 17 的那台）、<code>BACKEND_URL</code>（預設 <code>http://127.0.0.1:8080</code>）、<code>SEED_BRIDGE_PORT</code>（橋接服務的埠，預設 9098）。</p>
+        <p>參數是「feature 路徑裡含這段文字」的篩選，所以模組名、檔名都能用。可覆寫的環境變數有五個：<code>UDID</code>（哪一台 simulator；沒給就用第一台已開機的，都沒開就用名字是 iPhone 17 的那台）、<code>BACKEND_URL</code>（App 連的後端，也是橋接服務準備資料時呼叫的後端，預設 <code>http://127.0.0.1:8080</code>）、<code>BACKEND_DB_URL</code>（橋接服務清空與準備資料用的資料庫，預設 <code>jdbc:postgresql://127.0.0.1:5433/tms</code>）、<code>SEED_BRIDGE_PORT</code>（橋接服務的埠，預設 9098）、<code>SEED_BRIDGE_TOKEN</code>（呼叫橋接服務要帶的通行碼，預設每一輪隨機產生）。改了 <code>BACKEND_URL</code> 就必須一起給 <code>BACKEND_DB_URL</code>，否則 App 連一個後端、資料卻準備在另一個資料庫，腳本會直接拒絕並以結束碼 2 停下。</p>
         <p><code>run-bdd.sh</code> 依序做五件事：</p>
         <ol class="flow">
           <li>檢查後端有回應（<code>GET /api/v1/pool</code>），沒有就以結束碼 2 停下。</li>
-          <li>看 9098 有沒有橋接服務在跑；有就直接用，沒有就啟動一個（每次啟動都重新編譯 bdd-support），跑完再關掉。</li>
+          <li>看 9098 有沒有橋接服務在跑；沒有就啟動一個（每次啟動都重新編譯 bdd-support，並把後端位址、資料庫位址與這一輪的通行碼交給它），跑完只關掉自己啟動的這一個。已經有一個在跑時，先用 <code>SEED_BRIDGE_TOKEN</code> 試呼叫一次：通行碼對得上才沿用，對不上就以結束碼 2 停下；沿用時它連哪個後端與資料庫，以當初啟動它時的設定為準。</li>
           <li>挑好 simulator 並開機。</li>
           <li>把 <code>specs/truth/features/ios-app/</code> 的 feature 原文轉成 Dart 常數 <code>integration_test/features.g.dart</code>（<code>tool/embed_features.dart</code>）。要這一步是因為測試跑在手機裡，讀不到 repo 的檔案；這個檔不進版控。</li>
           <li><code>flutter test integration_test/bdd_test.dart</code>：建置一次、啟動一次，在同一個 App 行程裡依序跑完選到的場景。</li>
@@ -309,7 +309,7 @@ BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 \
         <li><b>App 一定要用 <code>TEST_BACKDOOR=true</code> 編譯</b>：兩支腳本都會自動帶。自己下指令漏了它，後門不會開，Appium 線每個場景都「等測試後門就緒逾時」，主線的重置與登入同樣靠後門。Appium 線偶發的同一錯誤多半是環境訊號，重跑一次再判斷。</li>
         <li><b>Appium 線：simulator 剛開機時 <code>simctl install</code> 會靜默失敗</b>（<code>env.sh</code> 已加重裝驗證）；另外要接硬體鍵盤，否則螢幕鍵盤會蓋住密碼欄：<code>defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true</code>（腳本會自動設）。</li>
         <li><b>Appium 線跑完會把 simulator 關機</b>：不要在主線還在跑的時候啟動它。</li>
-        <li><b>橋接服務能直接改資料庫，而且沒有任何驗證</b>：它只聽 127.0.0.1，只在本機跑驗收時啟動，不要在共用機器或正式環境開。</li>
+        <li><b>橋接服務能直接改資料庫</b>：它只聽 127.0.0.1，呼叫時要帶每一輪隨機產生的通行碼，但拿到通行碼的人就能對資料庫下任意 SQL。只在本機跑驗收時啟動，不要在共用機器或正式環境開。</li>
         <li><b>只在 iOS simulator 上跑過</b>：<code>run-bdd.sh</code> 只會找 iOS simulator；Appium 線的 <code>AppiumWorld.start()</code> 遇到 Android 直接丟 <code>UnsupportedOperationException</code>。</li>
       </ul>
 
@@ -328,7 +328,7 @@ BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 \
             <tr><td>feature 原文</td><td><code>integration_test/features.g.dart</code>，由 <code>tool/embed_features.dart</code> 產生，不進版控</td></tr>
             <tr><td>步驟比對檢查</td><td><code>test/bdd_dry_run_test.dart</code>，一般的 <code>flutter test</code></td></tr>
             <tr><td>腳本</td><td><code>run-bdd.sh</code></td></tr>
-            <tr><td>橋接服務</td><td><code>app/bdd-support/run-bridge.sh</code> 啟動 <code>app/bdd-support/src/main/java/com/athena/bddsupport/bridge/SeedBridge.java</code>：<code>POST /call</code> 轉呼叫 <code>BackendChannel</code> 的同名方法，<code>GET /health</code> 回報就緒</td></tr>
+            <tr><td>橋接服務</td><td><code>app/bdd-support/run-bridge.sh</code> 啟動 <code>app/bdd-support/src/main/java/com/athena/bddsupport/bridge/SeedBridge.java</code>：<code>POST /call</code> 轉呼叫 <code>BackendChannel</code> 的同名方法（要帶 <code>X-Seed-Bridge-Token</code> 標頭，沒帶或不對回 401），<code>GET /health</code> 回報就緒（不用帶）</td></tr>
             <tr><td>推播</td><td>不經系統通知：從 App 收推播的同一條通道把「使用者點開了一則推播」送進 App（<code>support/app_hooks.dart</code>）</td></tr>
           </tbody>
         </table></div>
@@ -449,8 +449,8 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
     <p><b class="lbl">權衡</b>後端行為規格測試另有自己的 <code>tms/src/test/.../bdd/support/*Fixtures</code>，兩邊的 SQL 是<b>手動對照維護</b>的：改了一邊，要記得檢查另一邊。</p>
   </div>
 
-  <p>這份工具是 Java 寫的。網頁線與員工 App 的 Appium 線本來就是 Java，直接引用它。員工 App 主線的步驟是 Dart，不能直接呼叫 Java；如果為它用 Dart 再寫一份種資料的程式，同一批 SQL 就要維護兩份。所以 <code>app/bdd-support</code> 另外附一支<b>橋接服務</b>（<code>bridge/SeedBridge.java</code>，用 <code>app/bdd-support/run-bridge.sh</code> 啟動）：它在 <code>127.0.0.1:9098</code> 收 <code>POST /call</code>，內容是方法名與參數，轉呼叫 <code>BackendChannel</code> 的同名方法，把結果用 JSON 回給 Dart 步驟。它一次只處理一個呼叫，資料準備的先後就跟場景寫的一樣。</p>
-  <p>橋接服務沒有任何驗證，又能直接改資料庫，所以只聽本機位址，而且只在跑員工 App 主線時由 <code>run-bdd.sh</code> 啟動、跑完關掉。它每次啟動都重新編譯，<code>BackendChannel</code> 改了不會用到舊版。它連哪個後端與資料庫，跟 <code>BackendChannel</code> 一樣由 <code>backend.base.url</code>、<code>backend.db.url</code> 這些 Java 系統屬性決定；<code>run-bridge.sh</code> 沒有對應的參數，所以用的是預設的 8080 與 5433。</p>
+  <p>這份工具是 Java 寫的。網頁線與員工 App 的 Appium 線本來就是 Java，直接引用它。員工 App 主線的步驟是 Dart，不能直接呼叫 Java；如果為它用 Dart 再寫一份種資料的程式，同一批 SQL 就要維護兩份。所以 <code>app/bdd-support</code> 另外附一支<b>橋接服務</b>（<code>bridge/SeedBridge.java</code>，用 <code>app/bdd-support/run-bridge.sh</code> 啟動）：它在 <code>127.0.0.1:9098</code> 收 <code>POST /call</code>，內容是方法名與參數，轉呼叫 <code>BackendChannel</code> 的同名方法，把結果用 JSON 回給 Dart 步驟。它一次只處理一個呼叫，資料準備的先後就跟場景寫的一樣。呼叫失敗時，回應裡會帶出一層層的原因（例如 PostgreSQL 回的錯誤訊息），完整的堆疊寫在 <code>run-bdd.sh</code> 那一輪記錄目錄的 <code>bridge.log</code>。</p>
+  <p>橋接服務能直接改資料庫，所以有兩道限制：它只聽本機位址；<code>/call</code> 要帶 <code>X-Seed-Bridge-Token</code> 標頭，值是 <code>run-bdd.sh</code> 每一輪隨機產生、同時交給橋接服務與 App 的通行碼，沒帶或不對一律回 401。第二道是為了擋掉同一台電腦上瀏覽器裡的網頁：只聽本機擋不住它們送請求過來，但網頁沒辦法替跨站請求加上這個標頭。平常它只在跑員工 App 主線時由 <code>run-bdd.sh</code> 啟動、跑完關掉；單獨執行 <code>run-bridge.sh</code> 時沒給通行碼，它會自己產生一組並印出來。它每次啟動都重新編譯，<code>BackendChannel</code> 改了不會用到舊版。它連哪個後端與資料庫，跟 <code>BackendChannel</code> 一樣由 <code>backend.base.url</code>、<code>backend.db.url</code> 這些 Java 系統屬性決定；<code>run-bridge.sh</code> 把環境變數 <code>BACKEND_URL</code>、<code>BACKEND_DB_URL</code> 轉成這兩個屬性，沒給就是預設的 8080 與 5433。資料庫的帳號密碼沒有對應的環境變數，固定用預設值。</p>
 
   <p>照片是唯一的例外。工務單照片的內容必須真的存在照片模擬服務裡，畫面才讀得到，光寫一列資料庫不夠；所以 <code>insertReportPhotos</code>、<code>replaceRepairPhotos</code> 以上傳者的身分經正式 API 建立並上傳照片，再用 SQL 把照片綁到工務單（<code>BackendChannel.java:1389-1413</code>）。上傳者必須是同一個 <code>BackendChannel</code> 建過、知道帳密的員工。每張照片都是內容不同、真的解得開的 1 × 1 JPEG：只有開頭結尾記號的假 JPEG 過得了後端檢查，但 App 與瀏覽器會顯示「照片無法顯示」。另有 <code>markPhotoWithFakeUploadReference</code>（把照片的存放位置改成照片功能做好之前那種假的位置）、<code>repairPhotoIds</code>（照工務單詳情的排序列出照片編號）、<code>photoContent</code>（以某位員工身分讀照片）。所以跑 App 線與網頁線時，後端連的照片模擬服務 4443 一定要在。</p>
 
@@ -580,7 +580,7 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
     </div>
     <figcaption>線 1 完全自給自足（左）；線 2 與線 3 都連一個事先起好、帶 test-support 設定檔的後端，並由 bdd-support 直接對資料庫種資料與清資料（中下）。線 2 的主線在 App 行程裡操作畫面，Appium 線經 Appium 從外面操作，兩條用同一台 simulator。</figcaption>
   </figure>
-  <p>Appium 線改連隔離堆疊用環境變數切換：<code>BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 app/bdd/run-all.sh</code>。主線的 <code>run-bdd.sh</code> 只有 <code>BACKEND_URL</code> 能改 App 連的後端，橋接服務連的後端與資料庫沒有對應的參數（<a href="#bdd-support">原因</a>），所以主線固定用 8080／5433，跑的時候網頁線要讓開。隔離堆疊目前 repo 裡也沒有啟動腳本，見<a href="pitfalls.html#todo">接手待查</a>。</p>
+  <p>Appium 線改連隔離堆疊用環境變數切換：<code>BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 app/bdd/run-all.sh</code>。主線的 <code>run-bdd.sh</code> 要同時給後端與資料庫兩個位址，橋接服務才會跟著 App 連到同一套：<code>BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_URL=jdbc:postgresql://127.0.0.1:5434/tms app/mobile/run-bdd.sh</code>（<a href="#bdd-support">橋接服務怎麼決定連哪裡</a>）。這條路只確認過兩個位址有傳進橋接服務，還沒有對著隔離堆疊完整跑過一輪。不改的話主線用 8080／5433，跑的時候網頁線要讓開。隔離堆疊目前 repo 裡也沒有啟動腳本，見<a href="pitfalls.html#todo">接手待查</a>。</p>
 </section>
 
 <!-- ============================================================ -->

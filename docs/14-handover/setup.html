@@ -235,7 +235,7 @@ bash scripts/manual-env/seed.sh             <span class="c"># 清掉並重灌示
       <tr><td class="id">8081／5434／9094</td><td>App 驗收的隔離堆疊：後端／<code>tms-bdd-postgres</code>／<code>tms-bdd-kafka</code></td><td>讓 App 驗收的 Appium 線與 Web 驗收能同時跑</td></tr>
       <tr><td class="id">8083／5300</td><td>手動環境的後端／網頁</td><td>人手動操作</td></tr>
       <tr><td class="id">4723</td><td>Appium server，<b>全機只能有一個</b></td><td>App 驗收的 Appium 線</td></tr>
-      <tr><td class="id">9098</td><td>橋接服務：讓 Dart 寫的步驟呼叫 Java 的資料準備工具；只聽 127.0.0.1，能直接改資料庫，沒有驗證</td><td>App 驗收的主線（<code>run-bdd.sh</code> 自動起停）</td></tr>
+      <tr><td class="id">9098</td><td>橋接服務：讓 Dart 寫的步驟呼叫 Java 的資料準備工具；只聽 127.0.0.1，能直接改資料庫，<code>/call</code> 要帶每一輪的通行碼</td><td>App 驗收的主線（<code>run-bdd.sh</code> 自動起停）</td></tr>
       <tr><td class="id">9099</td><td>App 內建的測試後門（只在測試版 App 裡，跑在 simulator 的 127.0.0.1）</td><td>App 驗收的兩條線</td></tr>
       <tr><td class="id">隨機</td><td>後端行為規格測試的 Spring 與 Testcontainers 容器</td><td>測試線 1，不與上面任何一個衝突</td></tr>
     </tbody>
