@@ -2,11 +2,9 @@ package com.athena.app.bdd.steps.pool;
 
 import com.athena.app.bdd.AppiumWorld;
 import com.athena.bddsupport.BackendChannel;
-import com.athena.app.bdd.steps.common.CommonGivenSteps;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.zh_tw.假設;
 
-import java.time.Duration;
 import java.util.Map;
 
 public class PoolGivenSteps {
@@ -62,28 +60,6 @@ public class PoolGivenSteps {
     }
 
     private static final String RULE_HIT_PREFIX = "規則引擎命中：";
-
-    @假設("{string} 已停用")
-    public void staffDeactivated(String staffName) {
-        world.backend().deactivateStaff(world.staff(staffName).id());
-    }
-
-    @假設("{string} 已在 App 打開待認領")
-    public void alreadyOpenedPool(String staffName) {
-        PoolDept.ensureOnPool(world, world.staff(staffName));
-    }
-
-    @假設("{string} 第一次在這台手機打開待認領")
-    public void firstTimeOpeningPoolOnThisDevice(String managerName) {
-        BackendChannel.CreatedStaff manager = world.staff(managerName);
-        if (!PoolDept.isManager(manager)) {
-            throw new IllegalArgumentException("只有主管的待認領會記部門，「" + managerName + "」的角色是 " + manager.role());
-        }
-        world.deleteLocalPreference(CommonGivenSteps.POOL_DEPT_PREFERENCE_KEY);
-        world.restartApp();
-        world.ensureLoggedInAs(manager);
-        world.waitForTestId("manager.home", Duration.ofSeconds(10));
-    }
 
     private static String blankToNull(String value) {
         return (value == null || value.isBlank()) ? null : value.trim();

@@ -38,10 +38,6 @@ final class PoolDept {
         return DEPT_SWITCH_ID + "." + dept;
     }
 
-    static String allChipId(String dept) {
-        return ENGINEERING.equals(dept) ? "engPool.category.all.chip" : "pool.category.all.chip";
-    }
-
     static String cardPrefix(String dept) {
         return ENGINEERING.equals(dept) ? "engPool.item." : "pool.card.";
     }
@@ -66,21 +62,5 @@ final class PoolDept {
 
     static String localSelection(AppiumWorld world) {
         return world.readLocalPreference(CommonGivenSteps.POOL_DEPT_PREFERENCE_KEY);
-    }
-
-    static String currentDept(AppiumWorld world) {
-        BackendChannel.CreatedStaff viewer = world.loggedInStaff();
-        if (!isManager(viewer)) {
-            return viewer.dept();
-        }
-        String selected = localSelection(world);
-        return selected == null ? HOUSEKEEPING : selected;
-    }
-
-    static void switchTo(AppiumWorld world, String dept) {
-        if (world.driver().findElements(world.byTestId(allChipId(dept))).isEmpty()) {
-            world.tapTestId(switchSideId(dept), SCREEN_TIMEOUT);
-        }
-        world.waitForTestId(allChipId(dept), SCREEN_TIMEOUT);
     }
 }
