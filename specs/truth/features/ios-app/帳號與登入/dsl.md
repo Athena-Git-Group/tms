@@ -8,7 +8,7 @@ accessibility id 畫面簡稱：`login`（登入畫面）、`me`（我的，登�
 
 ## Given 句型
 
-| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意（Appium） |
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意 |
 | --- | --- | --- | --- | --- |
 | `這支手機已記住 "{員工}" 的帳號` | `員工`：字串。 | 不支援 | 無 | `怎麼做`：透過 App 本機設定把裝置設為「記住帳號」模式並記住該員工。`回寫`：登入畫面顯示該員工的身分卡（`login.remembered-identity.card`）。 |
 | `這支手機是共用手機，沒有記住任何帳號` | 無 | 不支援 | 無 | `怎麼做`：清除 App 本機的記住帳號設定。 |
@@ -21,7 +21,7 @@ accessibility id 畫面簡稱：`login`（登入畫面）、`me`（我的，登�
 
 ## When 句型
 
-| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意（Appium） |
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意 |
 | --- | --- | --- | --- | --- |
 | `"{員工}" 在記住帳號畫面輸入密碼 "{密碼}" 並登入` | `員工`：字串。<br>`密碼`：字串。 | 不支援 | 無 | `怎麼做`：在登入畫面以 `login.password-field` 輸入密碼，點 `login.submit-button`。`回寫`：登入結果畫面。 |
 | `"{員工}" 在共用手機畫面輸入員工編號 "{員工編號}" 密碼 "{密碼}" 並登入` | `員工`：字串。<br>`員工編號`：字串。<br>`密碼`：字串。 | 不支援 | 無 | `怎麼做`：在登入畫面以 `login.shared-device.staff-id-field` 輸入員工編號、`login.password-field` 輸入密碼，點 `login.submit-button`。`回寫`：登入結果畫面。 |
@@ -30,7 +30,7 @@ accessibility id 畫面簡稱：`login`（登入畫面）、`me`（我的，登�
 
 ## Then 句型
 
-| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意（Appium） |
+| DSL 句型 | Gherkin 參數 | Data Table 參數 | 預設參數 | App 實作語意 |
 | --- | --- | --- | --- | --- |
 | `登入畫面顯示 "{員工}" 的身分卡，只有密碼欄位` | `員工`：字串。 | 不支援 | 無 | `必查`：`login.remembered-identity.card` 顯示該員工姓名與員工編號；畫面上沒有 `login.shared-device.staff-id-field`。 |
 | `登入畫面顯示員工編號與密碼兩個欄位` | 無 | 不支援 | 無 | `必查`：`login.shared-device.staff-id-field`、`login.password-field` 都存在且可輸入。 |
