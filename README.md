@@ -59,7 +59,7 @@ Kafka 在中間扮演兩個角色——**廣播站**（`tms.task-events`）只�
 
 ## 文件導覽
 
-接手請讀工程交接手冊 `docs/14-handover/`（瀏覽器開 `index.html`；線上版：[TMS 交接手冊](https://claude.ai/artifact/7qcJ1Z1e97ZMfGR58jgpN3)），
+接手請讀工程交接手冊 `docs/14-handover/`（瀏覽器開 `index.html`；線上版：[TMS 交接手冊](https://claude.ai/artifact/1KYcWGR4A9jkVv1QmWfrBJ)），
 它是對照程式碼寫的。不用從頭讀到尾：入口頁有依任務分流的閱讀路線，挑最像你手上那件事的路線讀即可。
 
 | 頁面 | 內容 |
