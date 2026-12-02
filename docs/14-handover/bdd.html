@@ -26,7 +26,7 @@
 <header>
   <p class="eyebrow">交接 · BDD 測試</p>
   <h1>規格怎麼變成三條可執行的驗收測試</h1>
-  <p class="stand">先看三條線共用的骨架，再挑你要的那一條。每條線都照同一個順序寫：在測什麼、怎麼跑、一句話怎麼走完、怎麼加場景、這條線專屬的坑。</p>
+  <p class="stand">先看三條線共用的骨架，再挑你要的那一條；員工 App 那條底下再分主線與 Appium 線。每條線都照同一個順序寫：在測什麼、怎麼跑、一句話怎麼走完、怎麼加場景、這條線專屬的坑。</p>
   <p class="readtime">約 10 分鐘</p>
 </header>
 
@@ -34,32 +34,32 @@
 <section id="skeleton">
   <h2>三條測試線共用什麼骨架？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>規格只寫一次，用中文寫在 <code>specs/truth/features/</code>。每一行句子比對到一個 Java 方法，方法再透過各自的驅動層去操作真的系統，最後回頭查資料庫驗證。沒有複製、沒有程式碼產生步驟。</p>
+    <p>規格只寫一次，用中文寫在 <code>specs/truth/features/</code>。每一行句子比對到一段手寫的步驟程式（後端與網頁是 Java 方法，員工 App 主要是 Dart 函式），步驟再透過各自的驅動層去操作真的系統，最後回頭查資料庫驗證。規格不複製，步驟也不是工具從句子產生的。</p>
   </div>
 
   <figure>
     <div class="figwrap">
-    <svg viewBox="0 0 940 380" role="img" aria-label="共通骨架：左邊一份規格 specs/truth/features 加 dsl.md，分三條線；每條線由 step 定義經驅動層操作被測系統。後端線經 RestClient 打 Spring Boot；App 線經 Appium 操作 simulator 內的 Flutter App；網頁線經 Playwright 操作 vite 上的網頁。三條線的結果句都回頭查 Postgres">
+    <svg viewBox="0 0 940 404" role="img" aria-label="共通骨架：左邊一份規格 specs/truth/features 加 dsl.md，分三條線；每條線由步驟程式經驅動層操作被測系統。後端線經 RestClient 打 Spring Boot；員工 App 線的主線由 Dart 步驟經 WidgetTester 在同一個行程裡操作 simulator 內的 Flutter App，另有 3 個要靠手機系統的場景由 app/bdd 的 Java 步驟經 Appium 從外面操作同一個 App；網頁線經 Playwright 操作 vite 上的網頁。三條線的結果句都回頭查 Postgres">
       <defs>
         <marker id="sk-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="sk-arrow"/></marker>
         <marker id="sk-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="sk-arrow-warn"/></marker>
       </defs>
       <text class="sk-t-acc" x="110" y="26" text-anchor="middle">① 規格</text>
-      <text class="sk-t-acc" x="355" y="26" text-anchor="middle">② step 定義（Java 方法）</text>
+      <text class="sk-t-acc" x="355" y="26" text-anchor="middle">② 步驟程式（step 定義）</text>
       <text class="sk-t-acc" x="595" y="26" text-anchor="middle">③ 驅動層</text>
       <text class="sk-t-acc" x="830" y="26" text-anchor="middle">④ 被測系統</text>
 
-      <rect class="sk-shape sk-soft sk-acc" x="20" y="40" width="180" height="250" rx="16"/>
+      <rect class="sk-shape sk-soft sk-acc" x="20" y="40" width="180" height="274" rx="16"/>
       <text class="sk-t sk-t-b" x="110" y="72" text-anchor="middle">feature＋dsl.md</text>
       <text class="sk-t-lb" x="110" y="112" text-anchor="middle">backend/</text>
       <text class="sk-t-lb" x="110" y="202" text-anchor="middle">ios-app/</text>
-      <text class="sk-t-lb" x="110" y="276" text-anchor="middle">frontdesk-web/ · guest-web/</text>
+      <text class="sk-t-lb" x="110" y="300" text-anchor="middle">frontdesk-web/ · guest-web/</text>
 
       <!-- 後端 -->
       <path class="sk-edge" d="M 200 100 Q 230 96 262 100" marker-end="url(#sk-a)"/>
       <rect class="sk-shape sk-fill" x="264" y="66" width="182" height="64" rx="14"/>
       <text class="sk-t sk-t-b" x="355" y="94" text-anchor="middle">tms/…/bdd/steps</text>
-      <text class="sk-t-s" x="355" y="116" text-anchor="middle">線 1 後端</text>
+      <text class="sk-t-s" x="355" y="116" text-anchor="middle">線 1 後端（Java）</text>
       <path class="sk-edge" d="M 446 98 Q 476 94 506 98" marker-end="url(#sk-a)"/>
       <rect class="sk-shape sk-fill" x="508" y="66" width="174" height="64" rx="14"/>
       <text class="sk-t sk-t-b" x="595" y="94" text-anchor="middle">RestClient</text>
@@ -69,50 +69,54 @@
       <text class="sk-t sk-t-b" x="832" y="94" text-anchor="middle">Spring Boot</text>
       <text class="sk-t-s" x="832" y="116" text-anchor="middle">同一個 JVM 起</text>
 
-      <!-- App -->
+      <!-- App：主線 -->
       <path class="sk-edge" d="M 200 190 Q 230 186 262 190" marker-end="url(#sk-a)"/>
       <rect class="sk-shape sk-fill" x="264" y="156" width="182" height="64" rx="14"/>
-      <text class="sk-t sk-t-b" x="355" y="184" text-anchor="middle">app/bdd/…/steps</text>
-      <text class="sk-t-s" x="355" y="206" text-anchor="middle">線 2 員工 App</text>
+      <text class="sk-t sk-t-b" x="355" y="184" text-anchor="middle">mobile/…/steps</text>
+      <text class="sk-t-s" x="355" y="206" text-anchor="middle">線 2 App 主線（Dart）</text>
       <path class="sk-edge" d="M 446 188 Q 476 184 506 188" marker-end="url(#sk-a)"/>
       <rect class="sk-shape sk-fill" x="508" y="156" width="174" height="64" rx="14"/>
-      <text class="sk-t sk-t-b" x="595" y="184" text-anchor="middle">Appium :4723</text>
-      <text class="sk-t-s" x="595" y="206" text-anchor="middle">XCUITest 點畫面</text>
+      <text class="sk-t sk-t-b" x="595" y="184" text-anchor="middle">WidgetTester</text>
+      <text class="sk-t-s" x="595" y="206" text-anchor="middle">在 App 行程裡點畫面</text>
       <path class="sk-edge" d="M 682 188 Q 712 184 742 188" marker-end="url(#sk-a)"/>
       <rect class="sk-shape sk-fill" x="744" y="156" width="176" height="64" rx="14"/>
       <text class="sk-t sk-t-b" x="832" y="184" text-anchor="middle">Flutter App</text>
       <text class="sk-t-s" x="832" y="206" text-anchor="middle">simulator → 後端 8080</text>
+      <!-- App：Appium 線 -->
+      <text class="sk-t-s" x="264" y="243">另有 3 個要靠手機系統的場景走 Appium 線：app/bdd 的 Java 步驟 → Appium :4723 → 同一個 App</text>
 
       <!-- Web -->
-      <path class="sk-edge" d="M 200 266 Q 230 262 262 266" marker-end="url(#sk-a)"/>
-      <rect class="sk-shape sk-fill" x="264" y="234" width="182" height="64" rx="14"/>
-      <text class="sk-t sk-t-b" x="355" y="262" text-anchor="middle">web-bdd/…/steps</text>
-      <text class="sk-t-s" x="355" y="284" text-anchor="middle">線 3 網頁</text>
-      <path class="sk-edge" d="M 446 266 Q 476 262 506 266" marker-end="url(#sk-a)"/>
-      <rect class="sk-shape sk-fill" x="508" y="234" width="174" height="64" rx="14"/>
-      <text class="sk-t sk-t-b" x="595" y="262" text-anchor="middle">Playwright</text>
-      <text class="sk-t-s" x="595" y="284" text-anchor="middle">Chromium／WebKit</text>
-      <path class="sk-edge" d="M 682 266 Q 712 262 742 266" marker-end="url(#sk-a)"/>
-      <rect class="sk-shape sk-fill" x="744" y="234" width="176" height="64" rx="14"/>
-      <text class="sk-t sk-t-b" x="832" y="262" text-anchor="middle">網頁 vite :5199</text>
-      <text class="sk-t-s" x="832" y="284" text-anchor="middle">代理到後端 8080</text>
+      <path class="sk-edge" d="M 200 290 Q 230 286 262 290" marker-end="url(#sk-a)"/>
+      <rect class="sk-shape sk-fill" x="264" y="258" width="182" height="64" rx="14"/>
+      <text class="sk-t sk-t-b" x="355" y="286" text-anchor="middle">web-bdd/…/steps</text>
+      <text class="sk-t-s" x="355" y="308" text-anchor="middle">線 3 網頁（Java）</text>
+      <path class="sk-edge" d="M 446 290 Q 476 286 506 290" marker-end="url(#sk-a)"/>
+      <rect class="sk-shape sk-fill" x="508" y="258" width="174" height="64" rx="14"/>
+      <text class="sk-t sk-t-b" x="595" y="286" text-anchor="middle">Playwright</text>
+      <text class="sk-t-s" x="595" y="308" text-anchor="middle">Chromium／WebKit</text>
+      <path class="sk-edge" d="M 682 290 Q 712 286 742 290" marker-end="url(#sk-a)"/>
+      <rect class="sk-shape sk-fill" x="744" y="258" width="176" height="64" rx="14"/>
+      <text class="sk-t sk-t-b" x="832" y="286" text-anchor="middle">網頁 vite :5199</text>
+      <text class="sk-t-s" x="832" y="308" text-anchor="middle">代理到後端 8080</text>
 
-      <path class="sk-edge-warn sk-dash" d="M 355 298 Q 360 340 470 352 Q 700 360 832 330 L 832 300" marker-end="url(#sk-w)"/>
-      <text class="sk-t-warn" x="560" y="372" text-anchor="middle">結果句（Then）一律回頭查 Postgres，不只看畫面或回應</text>
+      <path class="sk-edge-warn sk-dash" d="M 355 322 Q 360 364 470 376 Q 700 384 832 354 L 832 324" marker-end="url(#sk-w)"/>
+      <text class="sk-t-warn" x="560" y="396" text-anchor="middle">結果句（Then）一律回頭查 Postgres，不只看畫面或回應</text>
     </svg>
     </div>
-    <figcaption>四段式骨架：① 規格 → ② step 定義 → ③ 驅動層 → ④ 被測系統。三條線只差在 ② 放哪、③ 用什麼工具。</figcaption>
+    <figcaption>四段式骨架：① 規格 → ② 步驟程式 → ③ 驅動層 → ④ 被測系統。三條線只差在 ② 放哪、用什麼語言寫，③ 用什麼工具。員工 App 這條線再分成主線與 Appium 線，每個場景只屬於其中一條。</figcaption>
   </figure>
 
-  <p>幾個會反覆出現的詞：<b>Gherkin</b> 是用「假設／當／那麼」寫測試情境的格式，這裡每份 feature 第一行都是 <code># language: zh-TW</code>，所以關鍵字是中文。<b>Cucumber</b> 是讀 Gherkin 的測試框架，它把每一行句子比對到一個 Java 方法，這個方法叫 <b>step 定義</b>。</p>
-  <p>方法上的註解（例如 <code>@當("{string} 把 {string} 派給 {string}")</code>）就是比對用的句型。一條線去哪些 Java 套件裡找 step 定義，這個設定叫 <b>glue</b>。</p>
-  <p>句型不是隨便寫的。每個子目錄都有一份 <code>dsl.md</code>，它是句型的權威清單：參數、預設值、Java 端怎麼實作、驗證時必須查哪些資料表。後端的 <code>specs/truth/features/backend/dsl.md</code> 開頭寫明：<b>驗證以 Postgres 裡的 <code>tasks</code>、<code>task_events</code>、<code>outbox</code>、<code>processed_ops</code> 為準，不以 API 回應為準</b>。</p>
+  <p>幾個會反覆出現的詞：<b>Gherkin</b> 是用「假設／當／那麼」寫測試情境的格式，這裡每份 feature 第一行都是 <code># language: zh-TW</code>，所以關鍵字是中文。每一行句子都要比對到一段程式，這段程式叫 <b>step 定義</b>（步驟程式）。</p>
+  <p>後端線、網頁線與員工 App 的 Appium 線用 <b>Cucumber</b>（讀 Gherkin 的 Java 測試框架）：step 定義是 Java 方法，方法上的註解（例如 <code>@當("{string} 把 {string} 派給 {string}")</code>）就是比對用的句型；一條線去哪些 Java 套件裡找 step 定義，這個設定叫 <b>glue</b>。</p>
+  <p>員工 App 的主線用 Dart 寫：step 定義是用 <code>r.def('{string} 在 App 打開待認領', …)</code> 登記的 Dart 函式，句型的寫法與 Java 那邊相同。Gherkin 由 Cucumber 官方解析器的 Dart 版 <code>cucumber_gherkin</code> 讀，句子比對與執行是專案自己寫的一小段執行器（<code>app/mobile/integration_test/support/</code>）。一句話找不到 step 定義、或同時對到兩個，都算失敗。</p>
+  <p>句型不是隨便寫的。每個子目錄都有一份 <code>dsl.md</code>，它是句型的權威清單：參數、預設值、步驟程式怎麼實作、驗證時必須查哪些資料表。後端的 <code>specs/truth/features/backend/dsl.md</code> 開頭寫明：<b>驗證以 Postgres 裡的 <code>tasks</code>、<code>task_events</code>、<code>outbox</code>、<code>processed_ops</code> 為準，不以 API 回應為準</b>。</p>
 
   <div class="tablewrap"><table>
     <thead><tr><th>測試線</th><th>讀哪個目錄</th><th>怎麼驅動</th><th>後端從哪來</th><th>資料庫</th></tr></thead>
     <tbody>
       <tr><td><b>1 後端</b>（<code>tms/</code>）</td><td><code>backend/</code>（44 份，13 個模組目錄）</td><td>同一個 JVM 起 Spring Boot，<code>RestClient</code> 打真的 HTTP</td><td>測試自己起</td><td>Testcontainers，隨機埠</td></tr>
-      <tr><td><b>2 員工 App</b>（<code>app/bdd/</code>）</td><td><code>ios-app/</code>（23 份）</td><td>Appium＋XCUITest 操作 iOS simulator</td><td>要先手動起好（預設 8080）</td><td>外部 Postgres（5433 或 5434）</td></tr>
+      <tr><td><b>2 員工 App 主線</b>（<code>app/mobile/integration_test/</code>）</td><td><code>ios-app/</code>（23 份）裡沒有 <code>@appium</code> 標籤的 262 個場景</td><td>Flutter <code>integration_test</code>：測試與 App 編成同一個執行檔，在 iOS simulator 裡操作真的畫面</td><td>要先手動起好（預設 8080）</td><td>外部 Postgres 5433，經橋接服務寫入</td></tr>
+      <tr><td><b>2 員工 App Appium 線</b>（<code>app/bdd/</code>）</td><td><code>ios-app/</code> 裡帶 <code>@appium</code> 標籤的 3 個場景</td><td>Appium＋XCUITest 從 App 外面操作 iOS simulator</td><td>同上</td><td>外部 Postgres（5433 或 5434）</td></tr>
       <tr><td><b>3 網頁</b>（<code>app/web-bdd/</code>）</td><td><code>frontdesk-web/</code>（29 份）、<code>guest-web/</code>（29 份）</td><td>Playwright 操作 Chromium／WebKit</td><td>腳本自動起 8080 與 5199</td><td>外部 Postgres 5433</td></tr>
     </tbody>
   </table></div>
@@ -122,7 +126,7 @@
 <section id="lines">
   <h2>三條線各自怎麼跑、怎麼加場景？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>後端線完全自給自足，只要 Docker；App 線要先自己起好帶 <code>test-support</code> 設定檔的後端；網頁線的腳本會幫你起後端與 vite，但不起容器。挑你要的那一條讀。</p>
+    <p>後端線完全自給自足，只要 Docker；App 線要先自己起好帶 <code>test-support</code> 設定檔的後端，它底下分主線（262 個場景，約 8 分鐘）與 Appium 線（3 個場景，約 1 分鐘）；網頁線的腳本會幫你起後端與 vite，但不起容器。挑你要的那一條讀。</p>
   </div>
 
   <div class="tabs">
@@ -141,7 +145,7 @@
       <details>
         <summary>其他跑法 <span class="hint">— 全套、只跑一份 feature 或一個模組、只檢查句型</span></summary>
         <div class="in">
-        <p>拿掉 <code>-Dtest=RunTruthFeaturesTest</code> 就是後端全套（行為規格＋舊整合線＋單元測試）。縮小範圍一律靠 <code>-Dcucumber.features</code> 指路徑（相對 <code>tms/</code>）；feature 檔裡沒有任何 <code>@tag</code>，不用標籤篩選。</p>
+        <p>拿掉 <code>-Dtest=RunTruthFeaturesTest</code> 就是後端全套（行為規格＋舊整合線＋單元測試）。縮小範圍一律靠 <code>-Dcucumber.features</code> 指路徑（相對 <code>tms/</code>）；後端的 feature 檔裡沒有任何 <code>@tag</code>，不用標籤篩選。</p>
         <div class="cmd"><pre class="api"><span class="c"># 只跑一份 feature（也可以指到模組目錄 ../specs/truth/features/backend/工務單）</span>
 JAVA_HOME="$(/usr/libexec/java_home -v 25)" TESTCONTAINERS_RYUK_DISABLED=true \
   ./tms/mvnw -f tms/pom.xml test -DargLine="-Dapi.version=1.44" -Dtest=RunTruthFeaturesTest \
@@ -204,80 +208,140 @@ JAVA_HOME="$(/usr/libexec/java_home -v 25)" TESTCONTAINERS_RYUK_DISABLED=true \
     <div class="tabpanel" id="line-app" data-tab="線 2 員工 App">
       <h3 class="panel-t">線 2：員工 App 驗收</h3>
 
-      <h4 class="sub">① 它在測什麼？</h4>
-      <p>在 iOS simulator 裡真的點 App 畫面。<b>Appium</b> 是讓程式遠端操作手機 App 的伺服器：測試對它下「找到這個元素、點它」，它再透過 iOS 的 XCUITest 去操作。</p>
-      <p>這裡用原生 XCUITest driver，不用 appium-flutter-driver，所以 App 裡每個要被找到的元素都要掛一個 <b>Semantics identifier</b>——Flutter 寫進系統無障礙樹的字串 id，Appium 用 <code>AppiumBy.accessibilityId</code> 找它（約定見 <a href="mobile.html#test-contract">Flutter App</a>）。</p>
-      <p>這條線還依賴 App 內的<b>測試後門</b>：以 <code>--dart-define=TEST_BACKDOOR=true</code> 編譯時（<code>app/mobile/lib/core/test_backdoor.dart:56</code>），App 在 simulator 內的 <code>127.0.0.1:9099</code> 開小 HTTP 伺服器，讓測試撥時鐘、讀狀態、注入斷線，也用來直接帶入登入狀態（<code>/session</code>）與把 App 重置回登入頁（<code>/reset</code>）。</p>
+      <h4 class="sub">① 它在測什麼？為什麼分成主線與 Appium 線？</h4>
+      <p>在 iOS simulator 裡操作真的 App 畫面，App 連真的後端與資料庫。<code>specs/truth/features/ios-app/</code> 的 265 個場景分給兩條線跑，每個場景只屬於其中一條：場景上一行寫了 <code>@appium</code> 標籤的 3 個走 <b>Appium 線</b>，其餘 262 個走<b>主線</b>。</p>
+      <p>要分兩條，是因為「測試程式站在哪裡點畫面」同時決定了跑多快、看得到什麼、以及哪些事情根本測不到。</p>
+      <div class="opt bad">
+        <h4><span class="tag">壞做法</span>全部從 App 外面點</h4>
+        <p><b>Appium</b> 是讓程式遠端操作手機 App 的伺服器：測試對它下「找到這個元素、點它」，它再透過 iOS 的 XCUITest 去操作。每個動作都要繞這一圈，265 個場景在同一台開發機上實測約 38 分鐘。它也只看得到畫面：App 內部出了錯（例如版面超出螢幕、元件釋放後又被使用），只要畫面看起來沒事就不會被發現。</p>
+      </div>
+      <div class="opt ok">
+        <h4><span class="tag">快但有死角</span>全部搬進 App 自己的行程裡跑</h4>
+        <p>速度與能見度都解決了，但有三件事在 App 行程裡做不到：點手機系統跳出來的通知橫幅、把 App 真的關掉再打開、用手機系統的鍵盤打字。這些都發生在 App 外面。</p>
+      </div>
+      <div class="opt great">
+        <h4><span class="tag">現在的做法</span>主線在 App 行程裡跑，只有非得從外面操作的場景交給 Appium</h4>
+        <p><b>主線</b>用 Flutter 的 <code>integration_test</code>：測試程式與 App 編成同一個執行檔、跑在同一個行程（作業系統裡同一個執行中的程式）裡，直接操作畫面元件，不經任何伺服器。262 個場景含建置約 8 分鐘。主線以 <code>flutter test</code> 的判定為準：一個場景就算每句步驟都通過，只要框架在過程中抓到 App 內部錯誤，也算失敗。</p>
+        <p><b>Appium 線</b>只跑 3 個場景：點系統通知橫幅進 App、重開 App 後待認領仍停在上次的部門、用系統鍵盤在登入頁打字登入。約 1 分鐘。</p>
+        <p><b class="lbl">權衡</b>步驟程式有兩套、兩種語言：主線是 Dart，Appium 線是 Java。Dart 不能直接呼叫 Java 寫的資料準備工具，所以多了一個橋接服務（下面說明）。主線裡的「重開 App」是在行程內把 App 清回剛打開的狀態，不是真的關掉；要驗真的關掉重開，就得加 <code>@appium</code>。新增場景時也多一個決定：它屬於哪條線。</p>
+      </div>
+      <p>兩條線找畫面元素都靠 <b>Semantics identifier</b>——Flutter 寫進系統無障礙樹的字串 id。主線用 <code>find.bySemanticsIdentifier</code> 找，Appium 線用原生 XCUITest driver 的 <code>AppiumBy.accessibilityId</code> 找（不用 appium-flutter-driver）。所以 App 裡每個要被找到的元素都要掛一個（約定見 <a href="mobile.html#test-contract">Flutter App</a>）。</p>
+      <p>兩條線也都依賴 App 內的<b>測試後門</b>：以 <code>--dart-define=TEST_BACKDOOR=true</code> 編譯時（<code>app/mobile/lib/core/test_backdoor.dart</code>），App 在 simulator 內的 <code>127.0.0.1:9099</code> 開小 HTTP 伺服器，讓測試撥時鐘、讀狀態、注入斷線，也用來直接帶入登入狀態（<code>/session</code>）與把 App 重置回登入頁（<code>/reset</code>）。Appium 線全部經 HTTP 叫它；主線與 App 在同一個行程，撥時鐘、離線這類開關直接呼叫後門背後的同一段程式（<code>integration_test/support/app_hooks.dart</code>），只有 <code>/session</code> 與 <code>/reset</code> 仍經 HTTP。</p>
+      <p><b>橋接服務</b>是主線才需要的一支本機小程式（<code>app/bdd-support/run-bridge.sh</code>）：它只聽 <code>127.0.0.1:9098</code>，收到 Dart 步驟送來的「方法名＋參數」，就轉呼叫 Java 的 <code>BackendChannel</code>（直接寫資料庫準備資料的工具，見<a href="#bdd-support">測試資料怎麼準備</a>），讓兩條線與網頁線共用同一份資料準備，不必用 Dart 再寫一份。</p>
 
       <h4 class="sub">② 怎麼跑？</h4>
-      <p>腳本<b>不會</b>幫你起後端，要先自己起，而且一定要帶 <code>test-support</code> 設定檔（<code>SPRING_PROFILES_ACTIVE=test-support</code>）。只有帶了它，後端才有可撥時間的測試時鐘 <code>/api/v1/test/clock</code> 與其他 <code>/api/v1/test/**</code> 測試端點；沒帶的話，腳本第一步的就緒檢查就會停下來：</p>
+      <p>兩支腳本都<b>不會</b>幫你起後端，要先自己起，而且一定要帶 <code>test-support</code> 設定檔（<code>SPRING_PROFILES_ACTIVE=test-support</code>）。只有帶了它，後端才有可撥時間的測試時鐘 <code>/api/v1/test/clock</code> 與其他 <code>/api/v1/test/**</code> 測試端點。後端連的 <code>tms</code> 資料庫是驗收專用的，每個場景開頭都會被清空：</p>
       <div class="cmd"><pre class="api"><span class="c"># 先起開發堆疊（含照片模擬服務 4443，沒有它後端起不來）＋帶 test-support 設定檔的後端（8080）</span>
 docker compose up -d
 TMS_DB_URL=jdbc:postgresql://localhost:5433/tms SPRING_PROFILES_ACTIVE=test-support \
   JAVA_HOME="$(/usr/libexec/java_home -v 25)" ./tms/mvnw -f tms/pom.xml spring-boot:run</pre></div>
-      <div class="cmd"><pre class="api"><span class="c"># 再跑單一模組（不帶參數會列出可選模組）</span>
-UDID=B07951C2-DF41-4AF6-9C98-0DFC7413ED8C app/bdd/run-module.sh 工務單</pre></div>
-      <details>
-        <summary>其他腳本與腳本做了什麼 <span class="hint">— 全量、只跑推播、改連隔離堆疊、不經腳本直接下 mvn</span></summary>
-        <div class="in">
-        <div class="cmd"><pre class="api">app/bdd/run-all.sh                <span class="c"># 全量，約 60–90 分鐘</span>
-app/bdd/run-f3.sh                 <span class="c"># 只跑推播模組</span>
+      <div class="cmd"><pre class="api"><span class="c"># 主線：262 個場景，含建置約 8 分鐘</span>
+app/mobile/run-bdd.sh
 
-<span class="c"># 覆寫預設值（見 app/bdd/lib/env.sh）</span>
+<span class="c"># Appium 線：帶 @appium 的 3 個場景，約 1 分鐘</span>
+UDID=B07951C2-DF41-4AF6-9C98-0DFC7413ED8C app/bdd/run-all.sh</pre></div>
+      <details>
+        <summary>主線的其他跑法與腳本做了什麼 <span class="hint">— 一個模組、一份 feature、單一場景、不靠 simulator 的步驟比對檢查</span></summary>
+        <div class="in">
+        <div class="cmd"><pre class="api">app/mobile/run-bdd.sh 待認領                          <span class="c"># 一個模組</span>
+app/mobile/run-bdd.sh 待認領/待認領空狀態.feature     <span class="c"># 一份 feature</span>
+app/mobile/run-bdd.sh 待認領,推播                     <span class="c"># 多個，逗號分隔</span>
+BDD_SCENARIO='阿美打開空的待認領' app/mobile/run-bdd.sh 待認領   <span class="c"># 只跑名稱含這段文字的場景</span>
+
+<span class="c"># 不需要 simulator、後端或橋接服務：只檢查每句步驟是不是剛好對到一個 Dart 步驟</span>
+cd app/mobile &amp;&amp; flutter test test/bdd_dry_run_test.dart</pre></div>
+        <p>參數是「feature 路徑裡含這段文字」的篩選，所以模組名、檔名都能用。可覆寫的環境變數有三個：<code>UDID</code>（哪一台 simulator；沒給就用第一台已開機的，都沒開就用名字是 iPhone 17 的那台）、<code>BACKEND_URL</code>（預設 <code>http://127.0.0.1:8080</code>）、<code>SEED_BRIDGE_PORT</code>（橋接服務的埠，預設 9098）。</p>
+        <p><code>run-bdd.sh</code> 依序做五件事：</p>
+        <ol class="flow">
+          <li>檢查後端有回應（<code>GET /api/v1/pool</code>），沒有就以結束碼 2 停下。</li>
+          <li>看 9098 有沒有橋接服務在跑；有就直接用，沒有就啟動一個（每次啟動都重新編譯 bdd-support），跑完再關掉。</li>
+          <li>挑好 simulator 並開機。</li>
+          <li>把 <code>specs/truth/features/ios-app/</code> 的 feature 原文轉成 Dart 常數 <code>integration_test/features.g.dart</code>（<code>tool/embed_features.dart</code>）。要這一步是因為測試跑在手機裡，讀不到 repo 的檔案；這個檔不進版控。</li>
+          <li><code>flutter test integration_test/bdd_test.dart</code>：建置一次、啟動一次，在同一個 App 行程裡依序跑完選到的場景。</li>
+        </ol>
+        <p>跑完會印一行結果：通過與失敗各幾個、其中幾個是「步驟都走完才被框架判失敗」、選了幾個與跳過幾個 <code>@appium</code> 場景、花了幾秒；失敗的場景名稱列在後面。完整 log 在系統暫存目錄的 <code>tms-app-bdd-main.XXXXXX/test.log</code>，橋接服務的 log 在同一個目錄的 <code>bridge.log</code>。失敗訊息會寫出場景名稱、失敗的那一句中文步驟與原因。</p>
+        <p>步驟比對檢查（<code>test/bdd_dry_run_test.dart</code>）幾秒就跑完，它還會核對場景總數是 265、其中 <code>@appium</code> 是 3；feature 有增減時，這兩個數字要跟著改。</p>
+        </div>
+      </details>
+      <details>
+        <summary>Appium 線的腳本做了什麼 <span class="hint">— 五個步驟、改連隔離堆疊、不經腳本直接下 mvn</span></summary>
+        <div class="in">
+        <div class="cmd"><pre class="api"><span class="c"># 覆寫預設值（見 app/bdd/lib/env.sh）</span>
 UDID=B07951C2-DF41-4AF6-9C98-0DFC7413ED8C \
 BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 \
-  app/bdd/run-module.sh 工務單</pre></div>
-        <p>腳本開跑前檢查 <code>GET /api/v1/pool</code> 連得上、<code>/api/v1/test/clock</code> 回 200、Postgres 埠連得上。接著做五件事：</p>
+  app/bdd/run-all.sh</pre></div>
+        <p><code>run-all.sh</code> 沒有參數，一次就是全部 3 個場景。「只跑帶 <code>@appium</code> 的」這個篩選寫在入口 <code>RunTruthFeaturesTest</code> 的 <code>cucumber.filter.tags</code>，不是命令列參數。腳本依序做五件事：</p>
         <ol class="flow">
-          <li>檢查後端就緒；每次也會先 <code>mvn install</code> bdd-support。</li>
+          <li>先 <code>mvn install</code> bdd-support，再檢查後端就緒：<code>GET /api/v1/pool</code> 連得上、<code>/api/v1/test/clock</code> 回 200、Postgres 埠連得上。</li>
           <li><code>flutter build ios --simulator --debug --dart-define=TEST_BACKDOOR=true --dart-define=API_BASE_URL=...</code>、開機 simulator、安裝 App（裝完會確認，最多重裝 3 次）。</li>
           <li>在 4723 起 Appium，log 在 <code>/tmp/tms-app-bdd-XXXXXX/appium.log</code>。</li>
-          <li><code>mvn test</code>，帶入 Appium 位址、UDID、bundle id、後端與資料庫位址。</li>
+          <li><code>mvn test -Dtest=RunTruthFeaturesTest</code>，帶入 Appium 位址、UDID、bundle id、後端與資料庫位址。</li>
           <li>收尾時關掉 Appium 與 simulator。</li>
         </ol>
-        <p>不經腳本直接下 <code>mvn</code> 時，要自己先 <code>JAVA_HOME="$(/usr/libexec/java_home -v 25)" mvn -q -f app/bdd-support/pom.xml install</code>。報表在 <code>app/bdd/target/cucumber-reports/{truth,module,f3-push}.html</code>。</p>
+        <p>不經腳本直接下 <code>mvn</code> 時，要自己先 <code>JAVA_HOME="$(/usr/libexec/java_home -v 25)" mvn -q -f app/bdd-support/pom.xml install</code>。報表在 <code>app/bdd/target/cucumber-reports/truth.html</code>。</p>
         </div>
       </details>
 
       <h4 class="sub">③ 一行句子怎麼走完？</h4>
-      <p>以 <code>specs/truth/features/ios-app/待認領/待認領列表.feature:4-23</code> 為例：</p>
+      <p>以主線跑 <code>specs/truth/features/ios-app/待認領/待認領列表.feature:4-21</code> 為例（下面的檔案都在 <code>app/mobile/integration_test/</code>）：</p>
       <ol class="flow">
-        <li><code>app/bdd/run-module.sh 待認領</code> 完成就緒檢查、編譯安裝 App、起 Appium，再以 <code>-Dcucumber.features=../../specs/truth/features/ios-app/待認領</code> 執行 <code>RunModuleFeatureTest</code>。</li>
-        <li><code>AppiumWorld</code> 的 <code>@Before(order=0)</code>（<code>AppiumWorld.java:97-102</code>）建好 <code>IOSDriver</code>，呼叫 <code>resetAppState()</code>：先叫 App 測試後門 9099 的 <code>/reset</code> 清掉 App 記在記憶體裡的狀態並回登入頁（叫不到才用 <code>simctl</code> 重開 App），再清後端資料、重置時鐘。</li>
-        <li>「<code>房務待認領有以下任務：</code>」→ <code>steps/pool/PoolGivenSteps.java:20</code> → <code>BackendChannel</code> 用 JDBC 直接把任務寫進資料庫。</li>
-        <li>「<code>"阿美" 在 App 打開待認領</code>」→ <code>steps/pool/PoolWhenSteps.java:21</code> → 用後端登入 API 取得這位員工的登入結果，交給後門 <code>/session</code> 直接進首頁（<code>AppiumWorld.java:263-281</code>），再透過 Appium 切到待認領頁，元素都用 <code>accessibilityId</code> 定位。</li>
-        <li>「<code>待認領列表依序為 317、313、314、215、418</code>」→ <code>steps/pool/PoolThenSteps.java:56</code>：先打 <code>GET /pool</code> 比順序，再讀畫面上每張卡片的 Semantics identifier 比順序；不符時印出元素樹。</li>
+        <li><code>app/mobile/run-bdd.sh 待認領</code> 檢查後端、備好橋接服務與 simulator、產生 <code>features.g.dart</code>，再執行入口 <code>bdd_test.dart</code>。執行器（<code>support/bdd_runner.dart</code>）把每個場景登記成一個測試，帶 <code>@appium</code> 的跳過。</li>
+        <li>每個場景開始前，<code>World.reset</code>（<code>support/world.dart:88</code>）先叫後門的 <code>/reset</code> 清掉 App 記在記憶體裡的狀態並回登入頁、清掉存在手機上的待認領部門偏好，再經橋接服務清後端資料、重置時鐘。順序不能反：先清後端的話，上一個場景畫面上還沒送完的請求會寫進剛清好的資料。</li>
+        <li>「<code>房務待認領有以下任務：</code>」→ <code>steps/common_steps.dart:74</code> → <code>backend(…)</code>（<code>support/backend.dart:27</code>）把方法名與參數送到橋接服務的 <code>POST /call</code> → <code>BackendChannel</code> 用 JDBC 直接把任務寫進資料庫。</li>
+        <li>「<code>"阿美" 在 App 打開待認領</code>」→ <code>steps/pool_steps.dart:279</code> → <code>World.ensureOnPool</code>（<code>support/world.dart:585</code>）：向後端換一份這位員工的登入結果，交給後門 <code>/session</code> 直接進首頁（<code>world.dart:177</code>），再點「待認領」分頁並等列表載入完成。元素都用 Semantics identifier 找。</li>
+        <li>「<code>待認領列表依序為 317、313、314、215、418</code>」→ <code>steps/pool_steps.dart:372</code>：先比後端 <code>GET /pool</code> 的順序，再讀畫面上每張卡片的 Semantics identifier 比順序；時限內反覆讀到相符為止，不符就報錯。</li>
       </ol>
+      <p>Appium 線走的是同一個骨架，只是換成 Java：<code>AppiumWorld</code> 的 <code>@Before(order=0)</code>（<code>AppiumWorld.java:78-83</code>）建好 <code>IOSDriver</code> 並呼叫 <code>resetAppState()</code>（<code>:163</code>，同樣先 <code>/reset</code> 再清後端，後門叫不到才用 <code>simctl</code> 重開 App）；資料準備直接呼叫 <code>BackendChannel</code>，不經橋接服務；畫面操作透過 Appium，以 <code>accessibilityId</code> 定位。</p>
 
       <h4 class="sub">④ 新增一個場景要做哪三步？</h4>
       <ol class="req">
-        <li><b>寫規格</b>：在 <code>specs/truth/features/ios-app/&lt;模組&gt;/</code> 加場景，句子先查 <code>ios-app/dsl.md</code>。</li>
-        <li><b>補 step 定義，App 新畫面加 Semantics identifier</b>：step 在 <code>app/bdd/src/test/java/com/athena/app/bdd/steps/&lt;模組&gt;/</code>；資料準備放 <code>app/bdd-support</code>（改完要重新 install）。</li>
-        <li><b>先 dry-run 再實跑</b>：<code>-Dcucumber.execution.dry-run=true</code>。</li>
+        <li><b>寫規格，並決定它屬於哪條線</b>：在 <code>specs/truth/features/ios-app/&lt;模組&gt;/</code> 加場景，句子先查 <code>ios-app/dsl.md</code>。預設走主線，什麼標籤都不加。只有非得靠系統通知橫幅、真的關掉 App 重開、或系統鍵盤才驗得到的場景，才在「場景:」上一行加 <code>@appium</code>。場景數變了，記得改 <code>app/mobile/test/bdd_dry_run_test.dart</code> 開頭的兩個數字。</li>
+        <li><b>補 step 定義，App 新畫面加 Semantics identifier</b>：主線的步驟寫在 <code>app/mobile/integration_test/steps/&lt;模組英文名&gt;_steps.dart</code>（例如 <code>pool_steps.dart</code>、<code>repair_when_steps.dart</code>），跨模組共用的句型在 <code>common_steps.dart</code>，用 <code>r.def('句型', …)</code> 登記。帶 <code>@appium</code> 的場景則寫 Java：<code>app/bdd/src/test/java/com/athena/app/bdd/steps/&lt;模組&gt;/</code>。資料準備兩條線都放 <code>app/bdd-support</code> 的 <code>BackendChannel</code>；橋接服務每次啟動會重新編譯，Appium 線的腳本會重新 install。</li>
+        <li><b>先做步驟比對檢查再實跑</b>：主線跑 <code>flutter test test/bdd_dry_run_test.dart</code>，不用 simulator，幾秒就知道有沒有漏寫或重複的步驟；通過後再用 <code>run-bdd.sh &lt;模組&gt;</code> 實跑。Appium 線用 <code>-Dcucumber.execution.dry-run=true</code>。</li>
       </ol>
 
       <h4 class="sub">⑤ 這條線專屬的坑</h4>
       <ul class="rules">
-        <li><b>Appium 4723 與 simulator 全機唯一</b>：兩個 App 驗收同時跑會搶同一個 session，整輪作廢。開跑前 <code>lsof -i:4723</code> 與 <code>ps aux | grep RunModuleFeatureTest</code>。</li>
-        <li><b>預設 simulator 不存在</b>：<code>app/bdd/lib/env.sh</code> 與 <code>AppiumWorld.java:92</code> 寫死的 <code>79F32D5C-7A71-47D6-AA8D-8142E68CFF48</code> 在原機器已找不到，一律用 <code>UDID=</code> 指定。</li>
-        <li><b>App 一定要用 <code>TEST_BACKDOOR=true</code> 編譯</b>，否則每個場景都「等測試後門就緒逾時」。偶發的同一錯誤多半是環境訊號，重跑一次再判斷。</li>
-        <li><b>simulator 剛開機時 <code>simctl install</code> 會靜默失敗</b>（<code>env.sh</code> 已加重裝驗證）；另外要接硬體鍵盤，否則螢幕鍵盤會蓋住密碼欄：<code>defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true</code>。</li>
-        <li><b>全量要 60–90 分鐘</b>，電腦睡眠會殺掉它：開跑前掛 <code>caffeinate -dimsu -t 28800</code>。</li>
-        <li><b>只支援 iOS</b>：<code>AppiumWorld.start()</code> 遇到 Android 直接丟 <code>UnsupportedOperationException</code>。</li>
+        <li><b>simulator 全機唯一，兩條線都要用</b>：兩個 App 驗收同時跑會互搶同一台 simulator 與同一個資料庫，整輪作廢；主線與 Appium 線彼此也不能同時跑。Appium 的 4723 埠只跟 Appium 線有關。開跑前 <code>ps aux | grep -e run-bdd.sh -e run-all.sh</code>，跑 Appium 線前再加 <code>lsof -i:4723</code>。</li>
+        <li><b>主線「步驟都過」不等於通過</b>：以 <code>flutter test</code> 的判定為準。框架抓到 App 內部錯誤（版面超出、元件釋放後又被使用）時，那個場景算失敗，<code>run-bdd.sh</code> 的結果行會另外列出這種失敗有幾個。遇到時要修的是 App，不是步驟。</li>
+        <li><b>主線所有場景共用一個 App 行程</b>：某個場景單獨跑會過、全部一起跑才失敗，多半是前一個場景留下的狀態沒清乾淨，先看 <code>World.reset</code> 有沒有漏清。</li>
+        <li><b>Appium 線預設的 simulator 不存在</b>：<code>app/bdd/lib/env.sh:9</code> 與 <code>AppiumWorld.java:73</code> 寫死的 <code>79F32D5C-7A71-47D6-AA8D-8142E68CFF48</code> 在原機器已找不到，一律用 <code>UDID=</code> 指定。主線的腳本會自己挑，不指定也能跑。</li>
+        <li><b>App 一定要用 <code>TEST_BACKDOOR=true</code> 編譯</b>：兩支腳本都會自動帶。自己下指令漏了它，後門不會開，Appium 線每個場景都「等測試後門就緒逾時」，主線的重置與登入同樣靠後門。Appium 線偶發的同一錯誤多半是環境訊號，重跑一次再判斷。</li>
+        <li><b>Appium 線：simulator 剛開機時 <code>simctl install</code> 會靜默失敗</b>（<code>env.sh</code> 已加重裝驗證）；另外要接硬體鍵盤，否則螢幕鍵盤會蓋住密碼欄：<code>defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true</code>（腳本會自動設）。</li>
+        <li><b>Appium 線跑完會把 simulator 關機</b>：不要在主線還在跑的時候啟動它。</li>
+        <li><b>橋接服務能直接改資料庫，而且沒有任何驗證</b>：它只聽 127.0.0.1，只在本機跑驗收時啟動，不要在共用機器或正式環境開。</li>
+        <li><b>只在 iOS simulator 上跑過</b>：<code>run-bdd.sh</code> 只會找 iOS simulator；Appium 線的 <code>AppiumWorld.start()</code> 遇到 Android 直接丟 <code>UnsupportedOperationException</code>。</li>
       </ul>
 
       <details>
-        <summary>App 線的檔案對照 <span class="hint">— 入口、AppiumWorld、step 目錄、推播與權限</span></summary>
+        <summary>App 線的檔案對照 <span class="hint">— 主線的入口、執行器、World、步驟與橋接服務；Appium 線的入口、AppiumWorld、步驟、推播與權限</span></summary>
         <div class="in">
+        <p>主線（路徑相對於 <code>app/mobile/</code>，橋接服務除外）：</p>
         <div class="tablewrap"><table>
           <thead><tr><th>角色</th><th>位置</th></tr></thead>
           <tbody>
-            <tr><td>入口</td><td><code>app/bdd/src/test/java/com/athena/app/bdd/</code>：<code>RunTruthFeaturesTest</code>（全量）、<code>RunModuleFeatureTest</code>（配合 <code>-Dcucumber.features</code>）、<code>RunF3PushFeatureTest</code>（只跑推播）</td></tr>
+            <tr><td>入口</td><td><code>integration_test/bdd_test.dart</code>，唯一的一支；用 <code>--dart-define</code> 收 <code>BDD_FEATURES</code>、<code>BDD_SCENARIO</code>、<code>BDD_INCLUDE_APPIUM</code>（連 <code>@appium</code> 場景也跑，只給除錯用）</td></tr>
+            <tr><td>執行器與步驟登記</td><td><code>integration_test/support/bdd_runner.dart</code>（解析 feature、依標籤篩選、每個場景登記成一個測試）、<code>step_registry.dart</code>（<code>r.def</code> 與「剛好對到一個」的檢查）</td></tr>
+            <tr><td>共享世界與每場景重置</td><td><code>integration_test/support/world.dart</code>：每個場景一個新的 <code>World</code>，記這個場景建立的員工與目前登入的人；<code>reset</code> 清 App 與後端；登入只是前置條件時走後門 <code>/session</code>，不在畫面上打字</td></tr>
+            <tr><td>其他支援</td><td><code>support/backend.dart</code>（呼叫橋接服務、直接查資料庫）、<code>app_hooks.dart</code>（撥手機時間、離線、照片上傳失敗、送入「點開推播」等 App 內開關）、<code>finders.dart</code>（依 id 找元素、等待、點擊、讀文字）</td></tr>
+            <tr><td>Step 定義</td><td><code>integration_test/steps/</code>：<code>common_steps.dart</code> 加十個模組（<code>account</code>、<code>ask</code>、<code>handover</code>、<code>manager</code>、<code>pool</code>、<code>push</code>、<code>repair</code>、<code>system</code>、<code>taskexecution</code>、<code>today</code>）；工務單的步驟較多，拆成 <code>repair_given_steps.dart</code>、<code>repair_when_steps.dart</code>、<code>repair_then_steps.dart</code>；<code>all_steps.dart</code> 把全部收在一起</td></tr>
+            <tr><td>feature 原文</td><td><code>integration_test/features.g.dart</code>，由 <code>tool/embed_features.dart</code> 產生，不進版控</td></tr>
+            <tr><td>步驟比對檢查</td><td><code>test/bdd_dry_run_test.dart</code>，一般的 <code>flutter test</code></td></tr>
+            <tr><td>腳本</td><td><code>run-bdd.sh</code></td></tr>
+            <tr><td>橋接服務</td><td><code>app/bdd-support/run-bridge.sh</code> 啟動 <code>app/bdd-support/src/main/java/com/athena/bddsupport/bridge/SeedBridge.java</code>：<code>POST /call</code> 轉呼叫 <code>BackendChannel</code> 的同名方法，<code>GET /health</code> 回報就緒</td></tr>
+            <tr><td>推播</td><td>不經系統通知：從 App 收推播的同一條通道把「使用者點開了一則推播」送進 App（<code>support/app_hooks.dart</code>）</td></tr>
+          </tbody>
+        </table></div>
+        <p>Appium 線（路徑相對於 <code>app/bdd/</code>）：</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>角色</th><th>位置</th></tr></thead>
+          <tbody>
+            <tr><td>入口</td><td><code>src/test/java/com/athena/app/bdd/RunTruthFeaturesTest.java</code>，唯一的一支；讀整個 <code>ios-app/</code> 目錄，以 <code>cucumber.filter.tags=@appium</code> 只留 3 個場景</td></tr>
             <tr><td>共享世界與每場景重置</td><td><code>AppiumWorld.java</code>：建立或沿用 Appium session（跨場景共用）；每場景 <code>resetAppState()</code>＝後門 <code>/reset</code> 讓 App 回登入頁（叫不到才 <code>simctl terminate／launch</code> 重開）→ 清後端業務資料 → 重置時鐘。登入只是前置條件時走後門 <code>/session</code>，驗證登入畫面本身的步驟、必須先改密碼的帳號、或帶 <code>-Dappium.login.via-screen=true</code> 時才在畫面上打字登入</td></tr>
-            <tr><td>Step 定義</td><td><code>bdd/steps/{account,ask,common,handover,manager,pool,push,repair,system,taskexecution,today}/</code></td></tr>
+            <tr><td>Step 定義</td><td><code>bdd/steps/{account,common,pool,push}/</code>，共 12 個步驟方法，剛好是 3 個場景用到的；<code>steps/manager/</code> 只剩等主管首頁出現的輔助程式</td></tr>
             <tr><td>依賴注入</td><td>PicoContainer（<code>cucumber-picocontainer</code>），不用 Spring</td></tr>
-            <tr><td>腳本</td><td><code>run-module.sh</code>、<code>run-all.sh</code>、<code>run-f3.sh</code>，共用 <code>lib/env.sh</code></td></tr>
-            <tr><td>推播與系統權限</td><td>推播用 <code>xcrun simctl push</code> 送 payload（<code>AppiumWorld.java:962, 979</code>）；偏好設定用 <code>simctl spawn defaults</code> 寫 <code>flutter.&lt;key&gt;</code>。headless 下 <code>simctl privacy grant notifications</code> 會失敗，權限彈窗靠 Appium 的 <code>setAutoAcceptAlerts(true)</code> 自動按掉</td></tr>
+            <tr><td>腳本</td><td><code>run-all.sh</code>，共用函式在 <code>lib/env.sh</code></td></tr>
+            <tr><td>推播與系統權限</td><td>推播用 <code>xcrun simctl push</code> 送 payload（<code>AppiumWorld.java:503, 520</code>），再點系統橫幅；偏好設定用 <code>simctl spawn defaults</code> 寫 <code>flutter.&lt;key&gt;</code>。headless 下 <code>simctl privacy grant notifications</code> 會失敗，權限彈窗靠 Appium 的 <code>setAutoAcceptAlerts(true)</code> 自動按掉（<code>AppiumWorld.java:124</code>）</td></tr>
           </tbody>
         </table></div>
         </div>
@@ -366,7 +430,7 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
 <section id="bdd-support">
   <h2>App 與網頁的測試資料怎麼準備？為什麼不走後端 API？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p><code>app/bdd-support</code> 讓「假設」步驟直接用 JDBC 寫資料庫（只有照片例外，要經正式 API 上傳），「當」與讀回一律走正式 REST。後端刻意沒有測試用的造資料端點。代價是種資料的 SQL 要跟著資料表結構手動維護。</p>
+    <p><code>app/bdd-support</code> 讓「假設」步驟直接用 JDBC 寫資料庫（只有照片例外，要經正式 API 上傳），「當」與讀回一律走正式 REST。後端刻意沒有測試用的造資料端點。代價是種資料的 SQL 要跟著資料表結構手動維護。員工 App 主線的步驟是 Dart 寫的，經一支本機的橋接服務用到同一份工具。</p>
   </div>
   <p>黑箱驗收最大的麻煩是「假設」：要讓畫面出現一張「工務已認領、做到一半」的單，得先讓後端資料處於那個狀態。</p>
 
@@ -385,6 +449,9 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
     <p><b class="lbl">權衡</b>後端行為規格測試另有自己的 <code>tms/src/test/.../bdd/support/*Fixtures</code>，兩邊的 SQL 是<b>手動對照維護</b>的：改了一邊，要記得檢查另一邊。</p>
   </div>
 
+  <p>這份工具是 Java 寫的。網頁線與員工 App 的 Appium 線本來就是 Java，直接引用它。員工 App 主線的步驟是 Dart，不能直接呼叫 Java；如果為它用 Dart 再寫一份種資料的程式，同一批 SQL 就要維護兩份。所以 <code>app/bdd-support</code> 另外附一支<b>橋接服務</b>（<code>bridge/SeedBridge.java</code>，用 <code>app/bdd-support/run-bridge.sh</code> 啟動）：它在 <code>127.0.0.1:9098</code> 收 <code>POST /call</code>，內容是方法名與參數，轉呼叫 <code>BackendChannel</code> 的同名方法，把結果用 JSON 回給 Dart 步驟。它一次只處理一個呼叫，資料準備的先後就跟場景寫的一樣。</p>
+  <p>橋接服務沒有任何驗證，又能直接改資料庫，所以只聽本機位址，而且只在跑員工 App 主線時由 <code>run-bdd.sh</code> 啟動、跑完關掉。它每次啟動都重新編譯，<code>BackendChannel</code> 改了不會用到舊版。它連哪個後端與資料庫，跟 <code>BackendChannel</code> 一樣由 <code>backend.base.url</code>、<code>backend.db.url</code> 這些 Java 系統屬性決定；<code>run-bridge.sh</code> 沒有對應的參數，所以用的是預設的 8080 與 5433。</p>
+
   <p>照片是唯一的例外。工務單照片的內容必須真的存在照片模擬服務裡，畫面才讀得到，光寫一列資料庫不夠；所以 <code>insertReportPhotos</code>、<code>replaceRepairPhotos</code> 以上傳者的身分經正式 API 建立並上傳照片，再用 SQL 把照片綁到工務單（<code>BackendChannel.java:1389-1413</code>）。上傳者必須是同一個 <code>BackendChannel</code> 建過、知道帳密的員工。每張照片都是內容不同、真的解得開的 1 × 1 JPEG：只有開頭結尾記號的假 JPEG 過得了後端檢查，但 App 與瀏覽器會顯示「照片無法顯示」。另有 <code>markPhotoWithFakeUploadReference</code>（把照片的存放位置改成照片功能做好之前那種假的位置）、<code>repairPhotoIds</code>（照工務單詳情的排序列出照片編號）、<code>photoContent</code>（以某位員工身分讀照片）。所以跑 App 線與網頁線時，後端連的照片模擬服務 4443 一定要在。</p>
 
   <p>內建兩組預設資料：App 線的「測試飯店」（代碼 <code>test-hotel</code>，密碼 <code>demo1234</code>）；櫃檯網頁的「雅典娜酒店」（代碼 <code>athena</code>，密碼 <code>Tms12345</code>，12 個帳號 <code>F0101</code>…<code>O0001</code>，客房 2–5 樓每層 01–16）。</p>
@@ -401,11 +468,11 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
 <section id="concurrency">
   <h2>三條線能不能同時跑？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>後端線可以跟誰都同時跑。App 線與網頁線預設共用 8080 與 5433 的 <code>tms</code> 資料庫，而每個場景開頭都清空它，所以<b>不能同時跑</b>；要同時跑，App 線改連 8081／5434 的隔離堆疊。</p>
+    <p>後端線可以跟誰都同時跑。App 線與網頁線預設共用 8080 與 5433 的 <code>tms</code> 資料庫，而每個場景開頭都清空它，所以<b>不能同時跑</b>；App 線的主線與 Appium 線還共用同一台 simulator，彼此也不能同時跑。要跟網頁線同時跑，只有 Appium 線能改連 8081／5434 的隔離堆疊。</p>
   </div>
   <figure>
     <div class="figwrap">
-    <svg viewBox="0 0 980 710" role="img" aria-label="三條測試線與共用件：specs/truth/features 分別被後端、App、網頁三條測試線讀取；後端線用 Testcontainers 自帶 Postgres、Kafka 與照片模擬服務；App 線經 Appium 4723 操作 simulator 內的 Flutter App，App 有測試後門 9099；網頁線經 Playwright 三組瀏覽器開 vite 5199；App 與 vite 都連到 8080 的後端 jar，後端讀寫開發 Postgres 5433、Kafka 9092 與照片模擬服務 4443；bdd-support 直接寫 Postgres 種資料">
+    <svg viewBox="0 0 980 710" role="img" aria-label="三條測試線與共用件：specs/truth/features 分別被後端、App、網頁三條測試線讀取；後端線用 Testcontainers 自帶 Postgres、Kafka 與照片模擬服務；員工 App 線分兩條：主線由 app/mobile 的 run-bdd.sh 把測試與 App 編成同一個執行檔，在 simulator 的同一個行程裡操作 Flutter App；Appium 線由 app/bdd 的 run-all.sh 經 Appium 4723 從外面操作同一個 App，只跑 3 個場景；App 有測試後門 9099；網頁線經 Playwright 三組瀏覽器開 vite 5199；App 與 vite 都連到 8080 的後端 jar，後端讀寫開發 Postgres 5433、Kafka 9092 與照片模擬服務 4443；bdd-support 直接寫 Postgres 種資料，主線的 Dart 步驟經橋接服務 9098 呼叫它">
       <defs>
         <marker id="hv-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="sk-arrow"/></marker>
         <marker id="hv-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="sk-arrow-acc"/></marker>
@@ -426,9 +493,9 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
       <text class="sk-t-lb" x="36" y="202">tms/ · RunTruthFeaturesTest</text>
       <text class="sk-t-s" x="36" y="224">Cucumber＋Spring，同一個 JVM</text>
       <rect class="sk-shape sk-fill" x="350" y="150" width="280" height="92" rx="14"/>
-      <text class="sk-t sk-t-b" x="366" y="178">線 2　員工 App</text>
-      <text class="sk-t-lb" x="366" y="202">app/bdd · run-module.sh</text>
-      <text class="sk-t-s" x="366" y="224">Cucumber＋Appium java-client＋bdd-support</text>
+      <text class="sk-t sk-t-b" x="366" y="178">線 2　員工 App（兩條）</text>
+      <text class="sk-t-lb" x="366" y="202">主線：app/mobile · run-bdd.sh</text>
+      <text class="sk-t-lb" x="366" y="224">Appium 線：app/bdd · run-all.sh</text>
       <rect class="sk-shape sk-fill" x="680" y="150" width="280" height="92" rx="14"/>
       <text class="sk-t sk-t-b" x="696" y="178">線 3　網頁</text>
       <text class="sk-t-lb" x="696" y="202">app/web-bdd · run-feature.sh</text>
@@ -451,13 +518,17 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
       <text class="sk-t-s" x="160" y="570" text-anchor="middle">另有照片模擬服務容器；不碰 5433／9092／4443</text>
       <text class="sk-t-s" x="160" y="590" text-anchor="middle">不需先 docker compose</text>
 
-      <path class="sk-edge" d="M 490 242 Q 494 266 490 288" marker-end="url(#hv-a)"/>
-      <text class="sk-t-lb" x="502" y="270">點擊、輸入</text>
-      <rect class="sk-shape sk-fill" x="350" y="290" width="280" height="58" rx="14"/>
-      <text class="sk-t sk-t-b" x="366" y="316">Appium server :4723</text>
-      <text class="sk-t-s" x="366" y="336">XCUITest driver；全機只能一個</text>
-      <path class="sk-edge" d="M 490 348 Q 494 368 490 386" marker-end="url(#hv-a)"/>
-      <text class="sk-t-lb" x="502" y="372">accessibilityId 找元素</text>
+      <path class="sk-edge" d="M 382 242 Q 376 314 382 386" marker-end="url(#hv-a)"/>
+      <text class="sk-t-lb" x="392" y="296">主線</text>
+      <text class="sk-t-s" x="392" y="316">同一個行程</text>
+      <text class="sk-t-s" x="392" y="334">262 個場景</text>
+      <path class="sk-edge" d="M 555 242 Q 559 266 555 288" marker-end="url(#hv-a)"/>
+      <text class="sk-t-lb" x="567" y="270">Appium 線</text>
+      <rect class="sk-shape sk-fill" x="476" y="290" width="154" height="58" rx="14"/>
+      <text class="sk-t sk-t-b" x="490" y="316">Appium :4723</text>
+      <text class="sk-t-s" x="490" y="336">只跑 3 個場景</text>
+      <path class="sk-edge" d="M 555 348 Q 559 368 555 386" marker-end="url(#hv-a)"/>
+      <text class="sk-t-lb" x="567" y="372">XCUITest</text>
       <rect class="sk-shape sk-fill" x="350" y="388" width="280" height="84" rx="14"/>
       <text class="sk-t sk-t-b" x="366" y="414">iOS simulator：Flutter App</text>
       <text class="sk-t-lb" x="366" y="438">以 TEST_BACKDOOR=true 編譯</text>
@@ -478,7 +549,7 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
       <rect class="sk-shape sk-fill sk-acc" x="380" y="522" width="230" height="70" rx="14"/>
       <text class="sk-t sk-t-b" x="396" y="550">後端 jar :8080</text>
       <text class="sk-t-s" x="396" y="572">profile：test-support</text>
-      <text class="sk-t-s" x="396" y="586">（App 線可改連隔離的 8081）</text>
+      <text class="sk-t-s" x="396" y="586">（Appium 線可改連隔離的 8081）</text>
       <text class="sk-t-lb" x="396" y="612">照片存到模擬服務 :4443</text>
       <path class="sk-edge" d="M 470 472 Q 466 498 474 520" marker-end="url(#hv-a)"/>
       <text class="sk-t-lb" x="352" y="503">API_BASE_URL（編譯期決定）</text>
@@ -501,13 +572,15 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
       <rect class="sk-shape sk-fill" x="380" y="622" width="230" height="66" rx="14" style="stroke-dasharray:7 5"/>
       <text class="sk-t sk-t-b" x="396" y="648">app/bdd-support</text>
       <text class="sk-t-s" x="396" y="670">BackendChannel；線 2、線 3 共用</text>
+      <text class="sk-t-lb" x="368" y="648" text-anchor="end">主線的 Dart 步驟經</text>
+      <text class="sk-t-lb" x="368" y="668" text-anchor="end">橋接服務 :9098 呼叫它</text>
       <path class="sk-edge-warn" d="M 610 662 Q 640 668 668 650" marker-end="url(#hv-a)"/>
       <text class="sk-t-warn" x="520" y="704" text-anchor="middle">JDBC 直寫種資料、每場景 TRUNCATE</text>
     </svg>
     </div>
-    <figcaption>線 1 完全自給自足（左）；線 2 與線 3 都是「黑箱驗收」：打一個事先起好、帶 test-support 設定檔的後端，並由 bdd-support 直接對資料庫種資料與清資料（中下）。</figcaption>
+    <figcaption>線 1 完全自給自足（左）；線 2 與線 3 都連一個事先起好、帶 test-support 設定檔的後端，並由 bdd-support 直接對資料庫種資料與清資料（中下）。線 2 的主線在 App 行程裡操作畫面，Appium 線經 Appium 從外面操作，兩條用同一台 simulator。</figcaption>
   </figure>
-  <p>改連隔離堆疊用環境變數切換：<code>BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434</code>。這套堆疊目前 repo 裡沒有啟動腳本，見<a href="pitfalls.html#todo">接手待查</a>。</p>
+  <p>Appium 線改連隔離堆疊用環境變數切換：<code>BACKEND_URL=http://127.0.0.1:8081 BACKEND_DB_PORT=5434 app/bdd/run-all.sh</code>。主線的 <code>run-bdd.sh</code> 只有 <code>BACKEND_URL</code> 能改 App 連的後端，橋接服務連的後端與資料庫沒有對應的參數（<a href="#bdd-support">原因</a>），所以主線固定用 8080／5433，跑的時候網頁線要讓開。隔離堆疊目前 repo 裡也沒有啟動腳本，見<a href="pitfalls.html#todo">接手待查</a>。</p>
 </section>
 
 <!-- ============================================================ -->
@@ -518,7 +591,7 @@ MAVEN_ARGS="-Dcucumber.execution.dry-run=true" bash app/web-bdd/run-feature.sh &
   </div>
   <ul class="rules">
     <li><b>新句型先寫進 <code>dsl.md</code></b>：寫清楚「怎麼做、權威狀態落在哪、要查什麼」。</li>
-    <li><b>句型裡有斜線</b>：Cucumber Expression 的裸 <code>/</code> 代表「或」，中文句裡的斜線要寫成 <code>\\/</code>。</li>
+    <li><b>句型裡有斜線</b>：Java 的 step 定義用 Cucumber Expression，裸 <code>/</code> 代表「或」，中文句裡的斜線要寫成 <code>\\/</code>。員工 App 主線的 Dart 步驟照字面比對，不用跳脫。</li>
     <li><b>規格有缺口</b>（會影響驗收意圖或句型邊界）時回到規格流程；<code>specs/plans/006-engineering-pool-repair-ticket/implement-notes.md</code> 有多筆「待回交」的範例。</li>
     <li><b><code>specs/plans/NNN-*/features/acceptance/*.feature</code> 不被任何測試線執行</b>：它是需求階段的業務流程驗收稿，要先拆成介面層級的 truth feature 才會變成可執行測試。</li>
   </ul>

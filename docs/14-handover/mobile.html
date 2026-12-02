@@ -37,7 +37,7 @@
   </div>
   <figure>
     <div class="figwrap">
-    <svg class="sm" viewBox="0 0 820 470" role="img" aria-label="Flutter App 分層：main.dart 啟動後依角色進入三種殼，殼底下是 features 各畫面，畫面共用 core 層的 ApiClient、推播、連線狀態、測試後門與共用元件，core 對外連後端 REST、FCM，並讓 Appium 與測試經 Semantics 與後門 9099 進來">
+    <svg class="sm" viewBox="0 0 820 470" role="img" aria-label="Flutter App 分層：main.dart 啟動後依角色進入三種殼，殼底下是 features 各畫面，畫面共用 core 層的 ApiClient、推播、連線狀態、測試後門與共用元件，core 對外連後端 REST、FCM，並讓驗收測試經 Semantics 與後門 9099 進來">
       <defs>
         <marker id="hv-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="sk-arrow"/></marker>
       </defs>
@@ -66,13 +66,13 @@
       <path class="sk-edge" d="M 410 390 Q 414 414 410 430" marker-end="url(#hv-b)"/>
       <text class="sk-t-lb" x="410" y="462" text-anchor="middle">FCM（推播權杖、點通知）</text>
       <path class="sk-edge" d="M 680 432 Q 676 414 670 392" marker-end="url(#hv-b)"/>
-      <text class="sk-t-warn" x="780" y="462" text-anchor="end">Appium 經 Semantics、測試經 :9099 進來</text>
+      <text class="sk-t-warn" x="780" y="462" text-anchor="end">驗收測試經 Semantics 與後門 :9099 進來</text>
     </svg>
     </div>
     <figcaption>沒有獨立的 models、providers 資料夾，資料模型全部在 <code>core/api_client.dart</code>（1795 行）。</figcaption>
   </figure>
 
-  <p><code>main.dart</code>（54 行）依序：初始化 → <code>SemanticsBinding.ensureSemantics()</code>（強制建立無障礙樹，Appium 才看得到元素，<code>main.dart:15</code>）→ <code>TestBackdoor.maybeStart()</code> → 安裝推播權杖服務 → <code>runApp</code>。</p>
+  <p><code>main.dart</code>（54 行）依序：初始化 → <code>SemanticsBinding.ensureSemantics()</code>（強制建立無障礙樹，從 App 外面操作的 Appium 才看得到元素，<code>main.dart:15</code>）→ <code>TestBackdoor.maybeStart()</code> → 安裝推播權杖服務 → <code>runApp</code>。</p>
   <p>外層是 <code>CupertinoApp</code>，首頁 <code>LoginScreen</code>；全域的 <code>rootNavigatorKey</code>（<code>main.dart:11</code>）讓推播能從任何地方導頁。</p>
   <p>登入後由 <code>core/landing.dart:6-15</code> 的 <code>landingShellFor</code> 決定殼：主管 → <code>ManagerShell</code>，部門是工務 → <code>EngineeringShell</code>，其他 → <code>HousekeepingShell</code>。主管再細分房務主管（可查房、可驗收）與工務主管（只能驗收），見 <code>core/landing.dart:17-37</code> 的 <code>ManagerKind</code>。</p>
 
@@ -153,15 +153,17 @@
 <section id="test-contract">
   <h2>App 和自動測試之間有什麼約定？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>App 驗收找元素<b>只靠</b> Semantics identifier，改名等於改 API；新畫面或按鈕一定要加。測試版 App 另外內建一個 9099 埠的測試後門，正式版不存在。</p>
+    <p>App 驗收找元素<b>只靠</b> Semantics identifier，改名等於改 API；新畫面或按鈕一定要加。測試版 App 另外內建一個 9099 埠的測試後門，正式版不存在。驗收的主線跟 App 跑在同一個行程裡，App 內部的錯誤也會讓場景失敗。</p>
   </div>
+  <p>員工 App 的驗收分兩條線（細節見 <a href="bdd.html#line-app">BDD 測試：員工 App 那條線</a>）。<b>主線</b>用 Flutter 的 <code>integration_test</code>，把測試程式與 App 編成同一個執行檔，在 App 的行程裡直接操作畫面，程式在 <code>app/mobile/integration_test/</code>，跑 262 個場景。<b>Appium 線</b>從 App 外面操作，只跑 3 個要靠手機系統才驗得到的場景（點系統通知橫幅、把 App 真的關掉重開、用系統鍵盤登入），程式在 <code>app/bdd/</code>。下面的約定兩條線都適用。</p>
   <ul class="rules">
     <li>一律用 <code>core/tms_semantics.dart</code> 的 <code>TmsSemantics(id: ...)</code> 包裝，它設了 <code>container: true</code>。</li>
     <li>可停用的元件要明確傳 <code>enabled</code>：<code>CupertinoButton(onPressed: null)</code> 不會把停用狀態寫進無障礙樹，測試會判斷錯。</li>
     <li>命名是 <code>畫面.元素</code> 的點分隔小寫，例如 <code>home.screen</code>、<code>engPool.screen</code>、<code>me.logout-button</code>、<code>home.task.&lt;房號&gt;.card</code>、<code>ticket.stepper.&lt;n&gt;--current</code>、<code>system.offline-bar</code>。全專案兩百多處；主管相關的集中在 <code>features/manager/manager_ids.dart</code>。</li>
   </ul>
+  <p>主線帶來兩個改 App 時要記得的後果。第一，它以 <code>flutter test</code> 的判定為準：畫面看起來正常、每句步驟也都通過，但只要框架抓到版面超出螢幕、元件釋放後又被使用這類錯誤，那個場景就算失敗。第二，主線不經 <code>main()</code> 啟動 App，而是在測試裡自己啟動後門、安裝推播權杖服務，再掛上 <code>TmsStaffApp</code>（<code>integration_test/support/world.dart</code> 的 <code>reset</code>）；在 <code>main()</code> 加了新的啟動步驟，那邊也要跟著加。</p>
   <p>照片格子的無障礙值是 <code>loading</code>、<code>loaded</code>、<code>failed</code> 三者之一（<code>repair_photo_image.dart:9-12</code>），驗收靠它分辨照片真的畫出來了還是灰框。</p>
-  <p>測試後門只有以 <code>--dart-define=TEST_BACKDOOR=true</code> 編譯的 App 才會開（<code>core/test_backdoor.dart</code>），在 <code>127.0.0.1:9099</code> 提供撥時鐘、讀狀態、模擬斷線、帶入登入狀態、重置回登入頁等能力，也會寫一份 log 到系統暫存目錄的 <code>tms_backdoor_log.txt</code>。</p>
+  <p>測試後門只有以 <code>--dart-define=TEST_BACKDOOR=true</code> 編譯的 App 才會開（<code>core/test_backdoor.dart</code>），在 <code>127.0.0.1:9099</code> 提供撥時鐘、讀狀態、模擬斷線、帶入登入狀態、重置回登入頁等能力，也會寫一份 log 到系統暫存目錄的 <code>tms_backdoor_log.txt</code>。Appium 線全部經這個 HTTP 介面操作；主線與 App 在同一個行程，撥時鐘、離線這類開關直接呼叫端點背後的同一段程式（<code>integration_test/support/app_hooks.dart</code>），只有 <code>/session</code> 與 <code>/reset</code> 仍經 HTTP。</p>
   <details>
     <summary>測試後門的端點 <span class="hint">— 10 個路徑與用途</span></summary>
     <div class="in">
@@ -188,13 +190,19 @@
   </div>
   <div class="cmd"><pre class="api">cd app/mobile
 flutter pub get
-flutter test                                  <span class="c"># 約 60 個 widget／單元測試檔；沒有 integration_test/</span>
+flutter test                                  <span class="c"># widget／單元測試，552 個全過；不需要 simulator</span>
 flutter run -d &lt;simulator&gt; --dart-define=API_BASE_URL=http://localhost:8083/api/v1</pre></div>
   <details>
-    <summary>App 驗收用的建置指令 <span class="hint">— run-*.sh 會自動執行，通常不用手打</span></summary>
+    <summary>App 驗收用的建置指令 <span class="hint">— run-bdd.sh 與 run-all.sh 會自動執行，通常不用手打</span></summary>
     <div class="in">
-    <div class="cmd"><pre class="api">flutter build ios --simulator --debug \
+    <div class="cmd"><pre class="api"><span class="c"># 主線（app/mobile/run-bdd.sh）：建置、安裝、跑場景一次做完；另外還會帶橋接服務位址與場景篩選</span>
+flutter test integration_test/bdd_test.dart -d &lt;simulator&gt; \
+  --dart-define=TEST_BACKDOOR=true --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1
+
+<span class="c"># Appium 線（app/bdd/run-all.sh）：先建置再由腳本安裝</span>
+flutter build ios --simulator --debug \
   --dart-define=TEST_BACKDOOR=true --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1</pre></div>
+    <p><code>flutter test</code> 裡有一支 <code>test/bdd_dry_run_test.dart</code>，它不操作畫面，只檢查主線每個場景的每一句是不是剛好對到一個 Dart 步驟；改了 feature 或步驟後先跑它。</p>
     <p><code>test/support/test_environment.dart</code> 把 widget 測試的視窗設成 402×874 並關掉動畫，避免 <code>pumpAndSettle</code> 逾時。</p>
     </div>
   </details>

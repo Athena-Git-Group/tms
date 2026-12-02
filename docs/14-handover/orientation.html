@@ -33,21 +33,22 @@
 <section id="app-folders">
   <h2><code>app/</code> 底下五個資料夾各是什麼、彼此怎麼牽連？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>兩個是給人用的畫面（員工 App、櫃檯與住客網頁），三個是測試：兩個驗收專案，加上它們共用的「準備測試資料」工具庫。驗收要讀的 feature 檔不放在 <code>app/</code>，統一放在 <code>specs/truth/features/</code>。</p>
+    <p>兩個是給人用的畫面（員工 App、櫃檯與住客網頁），三個是測試：兩個驗收專案，加上共用的「準備測試資料」工具庫。員工 App 的驗收大部分不在這三個裡，而是跟 App 放在一起（<code>app/mobile/integration_test/</code>）。驗收要讀的 feature 檔不放在 <code>app/</code>，統一放在 <code>specs/truth/features/</code>。</p>
   </div>
   <p>先分清楚「產品」和「測試」。<code>mobile</code> 與 <code>web</code> 是真的會交到使用者手上的東西；<code>bdd</code>、<code>web-bdd</code> 與 <code>bdd-support</code> 只在開發時用，負責證明產品照規格運作。</p>
+  <p>員工 App 的驗收分兩條線，每個場景只屬於其中一條。<b>主線</b>把測試程式和 App 編成同一個執行檔，在 App 裡面直接操作畫面，又快又看得到 App 內部的錯誤，265 個場景裡有 262 個走這條，程式在 <code>app/mobile/integration_test/</code>。剩下 3 個要靠手機系統本身才驗得到（點系統通知橫幅、把 App 真的關掉重開、用系統鍵盤打字），在 App 裡面做不到，交給 <b>Appium 線</b>從 App 外面操作，程式在 <code>app/bdd/</code>。為什麼這樣分，見 <a href="bdd.html#lines">BDD 測試</a>的「線 2 員工 App」。</p>
   <div class="tablewrap"><table>
     <thead><tr><th>資料夾</th><th>是什麼</th><th>技術</th></tr></thead>
     <tbody>
-      <tr><td><code>app/mobile/</code></td><td>員工 App（房務、工務、主管）</td><td>Flutter</td></tr>
+      <tr><td><code>app/mobile/</code></td><td>員工 App（房務、工務、主管）；<code>integration_test/</code> 是員工 App 驗收的主線，在 iOS simulator 裡跑 262 個場景</td><td>Flutter；驗收用 <code>integration_test</code>，步驟用 Dart 寫</td></tr>
       <tr><td><code>app/web/</code></td><td>櫃檯網頁；住客掃房間 QR 開的住客頁也在這裡（<code>app/web/src/guest/</code>）</td><td>React＋Vite＋TypeScript</td></tr>
-      <tr><td><code>app/bdd-support/</code></td><td>共用的測試資料工具：直接寫資料庫來準備與清除資料，本身不含任何測試</td><td>Java 函式庫</td></tr>
-      <tr><td><code>app/bdd/</code></td><td>員工 App 驗收：在 iOS simulator 裡真的點畫面</td><td>Java＋Cucumber＋Appium</td></tr>
+      <tr><td><code>app/bdd-support/</code></td><td>共用的測試資料工具：直接寫資料庫來準備與清除資料，本身不含任何測試；另附一支橋接服務，讓 Dart 寫的步驟也能呼叫它</td><td>Java 函式庫</td></tr>
+      <tr><td><code>app/bdd/</code></td><td>員工 App 驗收的 Appium 線：從 App 外面操作 iOS simulator，只跑 3 個要靠手機系統的場景</td><td>Java＋Cucumber＋Appium</td></tr>
       <tr><td><code>app/web-bdd/</code></td><td>櫃檯網頁與住客頁驗收：開瀏覽器真的點畫面</td><td>Java＋Cucumber＋Playwright</td></tr>
     </tbody>
   </table></div>
-  <p><code>bdd</code> 和 <code>web-bdd</code> 都依賴 <code>bdd-support</code>，而且是透過本機 Maven 倉庫找到它，所以改了 <code>bdd-support</code> 要重新 <code>mvn install</code>。用下面的腳本跑時會自動做，自己直接下 <code>mvn</code> 才要記得。兩條驗收線讀的 feature 檔分別在 <code>specs/truth/features/ios-app/</code> 與 <code>specs/truth/features/{frontdesk-web,guest-web}/</code>；後端自己的行為規格則在 <code>specs/truth/features/backend/</code>。</p>
-  <p>兩條線的差別在起不起後端。<b>網頁驗收的腳本會自己起後端與網頁</b>，一行就跑；<b>App 驗收的腳本不會</b>，要先自己起一個帶 <code>test-support</code> 設定檔的後端（它才有測試用的撥時鐘端點），否則腳本第一步就停下來告訴你怎麼起。</p>
+  <p><code>bdd</code> 和 <code>web-bdd</code> 都依賴 <code>bdd-support</code>，而且是透過本機 Maven 倉庫找到它，所以改了 <code>bdd-support</code> 要重新 <code>mvn install</code>。用下面的腳本跑時會自動做，自己直接下 <code>mvn</code> 才要記得。員工 App 的主線不是 Java，改成在跑的時候經橋接服務呼叫 <code>bdd-support</code>，腳本會自己啟動它。App 與網頁驗收讀的 feature 檔分別在 <code>specs/truth/features/ios-app/</code> 與 <code>specs/truth/features/{frontdesk-web,guest-web}/</code>；後端自己的行為規格則在 <code>specs/truth/features/backend/</code>。</p>
+  <p>App 與網頁驗收的差別在起不起後端。<b>網頁驗收的腳本會自己起後端與網頁</b>，一行就跑；<b>App 驗收的兩支腳本都不會</b>，要先自己起一個帶 <code>test-support</code> 設定檔的後端（它才有測試用的撥時鐘端點），後端沒起來腳本第一步就停下來。這個後端連的 <code>tms</code> 資料庫是驗收專用的，每個場景開頭都會被清空。</p>
   <div class="cmd"><pre class="api"><span class="c"># 網頁驗收：腳本自己起 8080 後端與 5199 網頁，跑完收掉</span>
 bash app/web-bdd/run-feature.sh frontdesk-web/待派單/待派單清單.feature desktop</pre></div>
   <div class="cmd"><pre class="api"><span class="c"># App 驗收：先起開發堆疊與帶 test-support 設定的後端（8080）</span>
@@ -55,10 +56,13 @@ docker compose up -d
 TMS_DB_URL=jdbc:postgresql://localhost:5433/tms SPRING_PROFILES_ACTIVE=test-support \
   JAVA_HOME="$(/usr/libexec/java_home -v 25)" ./tms/mvnw -f tms/pom.xml spring-boot:run
 
-<span class="c"># 另開一個終端機，跑單一模組（不帶參數會列出可選模組）</span>
-app/bdd/run-module.sh 工務單
-app/bdd/run-all.sh          <span class="c"># 全部模組，約 60–90 分鐘</span></pre></div>
-  <p>simulator 的指定方式、隔離堆疊與每條線怎麼加場景，見 <a href="bdd.html#lines">BDD 測試：三條線各自怎麼跑</a>；工具要先裝哪些，見 <a href="setup.html#install">第一天</a>。</p>
+<span class="c"># 另開一個終端機跑主線</span>
+app/mobile/run-bdd.sh              <span class="c"># 全部 262 個場景，含建置約 8 分鐘</span>
+app/mobile/run-bdd.sh 工務單       <span class="c"># 只跑一個模組</span>
+
+<span class="c"># Appium 線：3 個場景，約 1 分鐘；要指定 simulator</span>
+UDID=&lt;你的 simulator UDID&gt; app/bdd/run-all.sh</pre></div>
+  <p>主線的腳本會自己啟動橋接服務、挑 simulator 並開機。只跑一份 feature 或單一場景、不靠 simulator 先檢查步驟有沒有漏寫、simulator 的指定方式、隔離堆疊與每條線怎麼加場景，見 <a href="bdd.html#lines">BDD 測試：三條線各自怎麼跑</a>；工具要先裝哪些，見 <a href="setup.html#install">第一天</a>。</p>
 </section>
 
 <section id="specs">
@@ -74,7 +78,7 @@ app/bdd/run-all.sh          <span class="c"># 全部模組，約 60–90 分鐘<
   <div class="opt great">
     <h4><span class="tag">現在的做法</span>現況一份、變更一包包，中間用 truth-delta 對帳</h4>
     <p><code>specs/truth/</code> 只寫現況：<code>contracts/</code> 是 API 契約（入口 <code>openapi.yaml</code>，細節依業務分在 <code>groups/</code>），<code>data/data-model.dbml</code> 是資料模型，<code>features/</code> 是可執行的規格，另有 <code>techstack.md</code> 記技術選型。</p>
-    <p><code>specs/plans/</code> 底下每個 <code>NNN-名稱/</code> 是一次需求變更的工作包，目前有 001 到 009。每包裡的 <code>truth-delta.md</code> 逐列記下這次把 truth 的哪一塊新增、修改、刪除或確認不動，以及理由，常附上程式位置。</p>
+    <p><code>specs/plans/</code> 底下每個 <code>NNN-名稱/</code> 是一次需求變更的工作包，目前有 001 到 010。每包裡的 <code>truth-delta.md</code> 逐列記下這次把 truth 的哪一塊新增、修改、刪除或確認不動，以及理由，常附上程式位置。</p>
     <p><b class="lbl">權衡</b>每次需求都要同時維護兩處，而且 truth 必須在實作前先改好。換來的是現況永遠可直接讀，歷史也查得到。</p>
   </div>
   <details>

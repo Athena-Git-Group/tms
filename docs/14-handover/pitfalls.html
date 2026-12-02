@@ -40,7 +40,7 @@
     <li><b>OrbStack＋Testcontainers</b>：OrbStack 的 Docker 29 拒絕 API 1.40 以下，而 docker-java 沒指定時退回 1.32，會看到「client version 1.32 is too old」。試過 <code>DOCKER_HOST</code>、<code>DOCKER_API_VERSION</code>、升級 Testcontainers 都沒用，<b>唯一解法是 <code>-DargLine="-Dapi.version=1.44"</code></b>，把值傳進 surefire 分出來的 JVM（<code>specs/plans/003-manager-sign-off-queues/implement-notes.md:109-114</code>）。沒有寫進任何設定檔，每次都要帶。</li>
     <li><b>Flyway 預設埠與應用預設埠不同</b>：<code>application.properties:11</code> 的 Flyway 預設連 5432、<code>:3</code> 的應用預設連 5433。沒設 <code>TMS_DB_URL</code> 時 Flyway 會連到 5432——在原機器上那是別的 Postgres。</li>
     <li><b>照片模擬服務沒起，後端起不來</b>：後端啟動時要向 4443 的 <code>tms-fake-gcs</code> 建立照片的儲存空間，失敗就停（<code>storage/StorageConfig.java</code>），log 寫「照片儲存模擬服務 … 建立儲存空間 … 失敗」。連不上時要等滿 10 秒的時限才失敗。手動環境的 <code>up.sh</code> 只檢查 Postgres 與 Kafka 的埠（<code>scripts/manual-env/up.sh:30-37</code>），這兩個早就在跑時不會幫你補起照片模擬服務，要自己 <code>docker compose up -d</code>。</li>
-    <li><b>電腦睡眠會殺掉長時間執行</b>：App 全量驗收要 60–90 分鐘，開跑前掛 <code>caffeinate -dimsu -t 28800</code>。</li>
+    <li><b>電腦睡眠會打斷跑到一半的測試</b>：員工 App 主線一輪約 8 分鐘，連跑好幾輪或逐模組跑完網頁驗收時會超過螢幕休眠的時間，開跑前掛 <code>caffeinate -dimsu -t 28800</code>。</li>
     <li><b>macOS 內建 bash 3.2</b> 會把變數名後面緊接的全形標點吃進變數名，腳本訊息一律寫成 <code>${var}</code>。新寫腳本時照做。</li>
   </ul>
 </section>
@@ -48,25 +48,32 @@
 <section id="test-traps">
   <h2>跑測試時會卡在哪？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>分三類：誰跟誰不能同時跑、漏一個參數就整輪紅、simulator 的怪癖。各條線的詳細坑在 <a href="bdd.html#lines">BDD 測試</a>。</p>
+    <p>分四類：誰跟誰不能同時跑、漏一個參數就整輪紅、員工 App 主線怎麼算通過、simulator 的怪癖。各條線的詳細坑在 <a href="bdd.html#lines">BDD 測試</a>。</p>
   </div>
   <p class="group-t">誰跟誰不能同時跑</p>
   <ul class="rules">
-    <li><b>Appium 4723 與 simulator 全機唯一</b>：兩個 App 驗收同時跑會搶同一個 session，整輪作廢（發生過，0 個測試跑完）。開跑前先 <code>lsof -i:4723</code> 與 <code>ps aux | grep RunModuleFeatureTest</code>。</li>
+    <li><b>simulator 全機唯一</b>：員工 App 驗收的兩條線（在 App 行程裡跑的主線、從外面操作的 Appium 線）都用 simulator，兩個 App 驗收同時跑會互搶，整輪作廢（發生過，0 個測試跑完）；主線與 Appium 線彼此也不能同時跑。Appium 的 4723 埠全機也只能有一個，但只跟 Appium 線有關。開跑前先 <code>ps aux | grep -e run-bdd.sh -e run-all.sh</code>，跑 Appium 線前再加 <code>lsof -i:4723</code>。</li>
     <li><b>App 驗收與 Web 驗收不能同時連 8080／5433</b>：兩邊每個場景都清空同一個資料庫。</li>
     <li><b>多個工作目錄同時 install bdd-support 會互相覆蓋</b> <code>~/.m2</code> 裡同一份 SNAPSHOT；解法見 <a href="bdd.html#bdd-support">BDD 測試</a>。</li>
   </ul>
   <p class="group-t">漏一個參數就整輪紅</p>
   <ul class="rules">
-    <li><b>bdd-support 改了要重新 install</b>；直接下 <code>mvn</code> 時更要記得。</li>
-    <li><b><code>-Dcucumber.features</code> 會讓場景跑兩遍</b>：有這個屬性時 Cucumber 引擎忽略入口寫死的目錄，surefire 又會再發現同一批 feature 一次。三個專案都已設 <code>excludeJUnit5Engines=cucumber</code>，<code>run-module.sh</code> 也會另外帶。</li>
-    <li><b>App 一定要用 <code>TEST_BACKDOOR=true</code> 編譯</b>，否則每個場景都「等測試後門就緒逾時」。</li>
-    <li><b>App 驗收的後端要帶 <code>test-support</code> 設定檔</b>（<code>SPRING_PROFILES_ACTIVE=test-support</code>），否則沒有 <code>/api/v1/test/clock</code>，<code>run-module.sh</code>／<code>run-all.sh</code> 第一步就停。Web 驗收的腳本自己起後端時會帶；沿用的 8080 後端沒帶會報錯，先 <code>run-feature.sh --stop</code>。</li>
+    <li><b>bdd-support 改了要重新 install</b>；直接下 <code>mvn</code> 時更要記得。員工 App 主線經橋接服務用它，橋接服務每次啟動都會重新編譯，不必 install。</li>
+    <li><b><code>-Dcucumber.features</code> 會讓場景跑兩遍</b>：有這個屬性時 Cucumber 引擎忽略入口寫死的目錄，surefire 又會再發現同一批 feature 一次。三個專案都已設 <code>excludeJUnit5Engines=cucumber</code>。員工 App 的主線不用 Cucumber-JVM，縮小範圍是給 <code>run-bdd.sh</code> 模組名或檔名，沒有這個問題。</li>
+    <li><b>App 一定要用 <code>TEST_BACKDOOR=true</code> 編譯</b>：<code>run-bdd.sh</code> 與 <code>run-all.sh</code> 都會自動帶；自己下指令漏了它，Appium 線每個場景都「等測試後門就緒逾時」，主線的重置與登入也一樣靠後門。</li>
+    <li><b>App 驗收的後端要帶 <code>test-support</code> 設定檔</b>（<code>SPRING_PROFILES_ACTIVE=test-support</code>），否則沒有 <code>/api/v1/test/clock</code>：Appium 線的 <code>run-all.sh</code> 第一步就停；主線的 <code>run-bdd.sh</code> 開頭只檢查後端有沒有回應，要到第一個場景重置後端時鐘才失敗。Web 驗收的腳本自己起後端時會帶；沿用的 8080 後端沒帶會報錯，先 <code>run-feature.sh --stop</code>。</li>
   </ul>
-  <p class="group-t">simulator 的怪癖</p>
+  <p class="group-t">員工 App 主線怎麼算通過</p>
+  <ul class="rules">
+    <li><b>每句步驟都通過，場景仍可能失敗</b>：主線以 <code>flutter test</code> 的判定為準。測試與 App 在同一個行程，框架抓得到 App 內部的錯誤（版面超出螢幕、元件釋放後又被使用），抓到就把那個場景判失敗。<code>run-bdd.sh</code> 的結果行會另外列出這種失敗有幾個；要修的是 App，不是步驟。</li>
+    <li><b>單獨跑會過、全部一起跑才失敗</b>：主線所有場景共用一個 App 行程，多半是前一個場景留下的狀態沒清乾淨，先看 <code>app/mobile/integration_test/support/world.dart</code> 的 <code>reset</code>。</li>
+    <li><b>橋接服務能直接改資料庫、沒有驗證</b>：<code>app/bdd-support/run-bridge.sh</code> 只聽 127.0.0.1:9098，由 <code>run-bdd.sh</code> 自動起停；不要在共用機器或正式環境開。</li>
+  </ul>
+  <p class="group-t">simulator 的怪癖（都只跟 Appium 線有關）</p>
   <ul class="rules">
     <li><b>剛開機時 <code>simctl install</code> 會靜默失敗</b>，<code>env.sh</code> 已加重裝驗證。另外要接硬體鍵盤，否則螢幕鍵盤會蓋住密碼欄。</li>
     <li><b>headless 下 <code>simctl privacy grant notifications</code> 會失敗</b>，系統權限彈窗靠 Appium 的 <code>setAutoAcceptAlerts(true)</code> 自動按掉。</li>
+    <li><b><code>run-all.sh</code> 跑完會把 simulator 關機</b>，不要在主線還在跑的時候啟動它。</li>
   </ul>
 </section>
 
@@ -102,12 +109,12 @@
 <section id="app-gaps">
   <h2>員工 App 有哪些還沒補的洞？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>上線前最優先：Android 正式版缺網路權限。其次是 Android 整條路沒驗證過，App 驗收目前只支援 iOS。</p>
+    <p>上線前最優先：Android 正式版缺網路權限。其次是 Android 整條路沒驗證過，App 驗收的兩條線目前都只在 iOS simulator 上跑過。</p>
   </div>
   <ul class="rules">
     <li><b>Android 正式版缺網路權限</b>：<code>android/app/src/main/AndroidManifest.xml</code> 只宣告了 <code>POST_NOTIFICATIONS</code>；<code>INTERNET</code> 只在 <code>src/debug</code> 與 <code>src/profile</code> 裡，release APK 會連不上網。Android 也沒有允許 http 明碼的設定。（只讀檔確認，尚未實際建置驗證。）</li>
-    <li><b>Android 整條路都沒驗證過</b>：沒有 <code>google-services.json</code>，App 驗收的 <code>AppiumWorld.start()</code> 遇到 Android 直接丟 <code>UnsupportedOperationException</code>。</li>
-    <li><b>預設 simulator 不存在</b>：<code>app/bdd/lib/env.sh</code> 與 <code>AppiumWorld.java:92</code> 寫死的 <code>79F32D5C-7A71-47D6-AA8D-8142E68CFF48</code> 在原機器的 <code>simctl list</code> 裡找不到，一律用 <code>UDID=</code> 指定（例如 <code>iPhone 18 Pro</code>＝<code>B07951C2-DF41-4AF6-9C98-0DFC7413ED8C</code>）。</li>
+    <li><b>Android 整條路都沒驗證過</b>：沒有 <code>google-services.json</code>；App 驗收主線的 <code>run-bdd.sh</code> 只會找 iOS simulator，Appium 線的 <code>AppiumWorld.start()</code> 遇到 Android 直接丟 <code>UnsupportedOperationException</code>。</li>
+    <li><b>Appium 線預設的 simulator 不存在</b>：<code>app/bdd/lib/env.sh:9</code> 與 <code>AppiumWorld.java:73</code> 寫死的 <code>79F32D5C-7A71-47D6-AA8D-8142E68CFF48</code> 在原機器的 <code>simctl list</code> 裡找不到，跑 <code>run-all.sh</code> 一律用 <code>UDID=</code> 指定（例如 <code>iPhone 18 Pro</code>＝<code>B07951C2-DF41-4AF6-9C98-0DFC7413ED8C</code>）。主線的 <code>run-bdd.sh</code> 會自己挑：第一台已開機的，都沒開就用名字是 iPhone 17 的那台。</li>
     <li><b>App 連哪個後端是編譯期決定的</b>，不帶 <code>API_BASE_URL</code> 就連 8080（資料會被測試清掉）。</li>
     <li><b>token 只在記憶體、一般請求沒有逾時、沒有統一 401 處理</b>：token 過期後的行為要自己留意。只有讀照片有 10 秒逾時。</li>
     <li><b>iOS 沒有 App Transport Security 例外</b>：實機連 http 區網 IP 會被擋。另外拍照與從相簿選照片在自動化測試裡一律換成固定的測試照片，真的相機、相簿與相簿裡 HEIC／PNG 的轉檔只能在真機上手動試。</li>
@@ -118,16 +125,15 @@
 <section id="todo">
   <h2>接手後還有哪些事要先查？</h2>
   <div class="key"><b class="lbl">重點</b>
-    <p>17 件盤點時沒能從程式碼確認、或要實際執行才知道的事，分四組。先處理第一組：測試現在綠不綠。</p>
+    <p>16 件盤點時沒能從程式碼確認、或要實際執行才知道的事，分四組。先處理第一組：測試現在綠不綠。</p>
   </div>
 
   <details open>
-    <summary>測試現況 <span class="hint">— 4 件，最先處理</span></summary>
+    <summary>測試現況 <span class="hint">— 3 件，最先處理</span></summary>
     <div class="in"><div class="tablewrap"><table>
       <thead><tr><th>#</th><th>沒確認的事</th><th>目前知道的</th><th>建議怎麼查</th></tr></thead>
       <tbody>
-        <tr><td class="id">U2</td><td>測試目前綠不綠</td><td>後端全套全綠：840 個測試、0 失敗、0 錯誤。App 與網頁驗收沒有整套跑過的結果可對照</td><td>照<a href="setup.html#verify">三步確認</a>實跑一次；App 跑一次 <code>app/bdd/run-all.sh</code>，網頁用 <code>run-feature.sh</code> 逐模組跑完</td></tr>
-        <tr><td class="id">U13</td><td>App 是否曾在 Appium 上完整跑過一輪</td><td>紀錄上有一項「員工 App 連 Appium 實跑」曾待補跑，目前狀態不明</td><td><code>app/bdd/run-all.sh</code> 跑一次</td></tr>
+        <tr><td class="id">U2</td><td>測試目前綠不綠</td><td>後端全套全綠：840 個測試、0 失敗、0 錯誤。員工 App 驗收全綠：主線 262 個場景連跑三輪每輪全過（含建置每輪約 8 分鐘），Appium 線 3 個場景全過；App 的單元測試 552 個全過。只有網頁驗收沒有整套跑過的結果可對照</td><td>照<a href="setup.html#verify">三步確認</a>實跑一次；App 跑 <code>app/mobile/run-bdd.sh</code> 與 <code>app/bdd/run-all.sh</code> 對照上面的數字，網頁用 <code>run-feature.sh</code> 逐模組跑完</td></tr>
         <tr><td class="id">U4</td><td><code>TESTCONTAINERS_RYUK_DISABLED=true</code> 為什麼要帶</td><td>所有指令都這樣下，但 repo 裡沒寫理由</td><td>拿掉跑一次看看會不會失敗</td></tr>
         <tr><td class="id">U5</td><td>後端 dry-run 會不會仍起容器；後端能不能用 <code>xxx.feature:行號</code> 只跑一個場景</td><td>Web 的 dry-run 已知仍會起後端與 vite；後端兩件事都沒實測（Cucumber 標準語法理論上可行）</td><td>實跑一次</td></tr>
       </tbody>
@@ -139,7 +145,7 @@
     <div class="in"><div class="tablewrap"><table>
       <thead><tr><th>#</th><th>沒確認的事</th><th>目前知道的</th><th>建議怎麼查</th></tr></thead>
       <tbody>
-        <tr><td class="id">U3</td><td>App 驗收隔離堆疊（8081／5434／9094）怎麼起</td><td>repo 裡沒有腳本；原本的啟動腳本放在暫存目錄、已遺失。只知道容器名是 <code>tms-bdd-postgres</code>、<code>tms-bdd-kafka</code>，後端是用 <code>spring-boot:run</code> 從 <code>tms/target/classes</code> 起並開測試時鐘</td><td><code>docker ps -a</code> 看容器是否還在；需要的話寫一支腳本補進 repo</td></tr>
+        <tr><td class="id">U3</td><td>App 驗收隔離堆疊（8081／5434／9094）怎麼起</td><td>repo 裡沒有腳本，而且只有 Appium 線的腳本能改連它，主線的橋接服務沒有改連資料庫的參數；原本的啟動腳本放在暫存目錄、已遺失。只知道容器名是 <code>tms-bdd-postgres</code>、<code>tms-bdd-kafka</code>，後端是用 <code>spring-boot:run</code> 從 <code>tms/target/classes</code> 起並開測試時鐘</td><td><code>docker ps -a</code> 看容器是否還在；需要的話寫一支腳本補進 repo，並讓 <code>run-bridge.sh</code> 收後端與資料庫位址</td></tr>
         <tr><td class="id">U6</td><td>CI</td><td><code>.github/</code> 只有 <code>modernize</code> 目錄，沒有 workflow；別處有沒有 CI 不確定</td><td>問團隊或查 Git 平台設定</td></tr>
       </tbody>
     </table></div></div>
