@@ -191,3 +191,13 @@ Appium 線的既有失敗只有一個：
 - 主線全量 15 分鐘的上限是規格自己定的，這台開發機實測約 8 分鐘；要不要收緊由使用者決定。
 - `run-all.sh` 與 `AppiumWorld.java` 預設的模擬器編號在這台機器不存在，每次都要帶 `UDID=`。
 - `CLAUDE.md` 說改完本機文件要同步線上 Artifact 並更新 `INDEX.md`，但 repo 裡沒有 `INDEX.md`；`docs/14-handover/` 這次只改了本機檔。
+
+## Flutter 版本升到 3.50.1（2026-12-02）
+
+這一版所有的驗證都是在 Flutter 3.50.1（Dart 3.14.0）上跑的，交接手冊原本寫 3.47.9。使用者決定正式升版：
+
+- `app/mobile/pubspec.yaml` 的 Dart 下限從 `^3.13.7` 改成 `^3.14.0`，舊版 Flutter 跑 `flutter pub get` 會直接被擋下，不會悄悄改動 `pubspec.lock`。
+- `pubspec.lock` 以 3.50.1 產生的那份為準並提交。
+- `techstack.md` 與交接手冊的版本跟著改。
+
+沒有在 3.47.9 上驗證過這個分支。

@@ -15,7 +15,7 @@
 
 | 類別 | 採用技術 | 用途 |
 | --- | --- | --- |
-| 員工端 App 框架 | `Flutter`（stable 3.47），單一程式碼庫支援 iOS ＋ Android 雙平台 | 房務／工務員工的接單、執行、工務單、查一下；App 程式碼在本 repo `app/`，驗收測試在 `app/mobile/integration_test/`，少數要靠手機系統本身的劇本在 `app/bdd/`；iOS 先行，Android 待本機裝 SDK 後跟進；**有條件採用**——gate 在一日 Appium spike，失敗則改採 React Native |
+| 員工端 App 框架 | `Flutter`（stable 3.50），單一程式碼庫支援 iOS ＋ Android 雙平台 | 房務／工務員工的接單、執行、工務單、查一下；App 程式碼在本 repo `app/`，驗收測試在 `app/mobile/integration_test/`，少數要靠手機系統本身的劇本在 `app/bdd/`；iOS 先行，Android 待本機裝 SDK 後跟進；**有條件採用**——gate 在一日 Appium spike，失敗則改採 React Native |
 | App 推播 | `firebase_messaging` | 員工推播事件的收件與導頁；已知 iOS `getInitialMessage()` 歷史缺陷，F3 推播為第一支落地的 Appium 金絲雀情境 |
 | App 相機與照片 | `image_picker`（打開系統相機拍攝、打開系統相簿選取；以 `maxWidth`／`maxHeight` 1600、`imageQuality` 80 縮放並壓成 JPEG） | 工務單照片 1–3 張的拍攝、選取與壓縮；「房號 · 拍攝時間」浮水印只疊在畫面上，不畫進照片；`--dart-define=TEST_BACKDOOR=true` 的測試版不打開相機，回固定的測試照片；照片以 `ApiClient` 讀回、依照片 id 放記憶體快取顯示 |
 | App 掃碼 | `mobile_scanner` | 住客 QR 掃碼進需求；已知從 Sheet 進入後黑屏風險，需鎖版本並做 dispose／re-init |

@@ -13,7 +13,7 @@
 | MODIFY | `specs/truth/techstack.md` -> 測試與驗證「App 測試後門」列 | 主線的 Dart 步驟直接呼叫後門背後的同一段程式，推播從同一條 MethodChannel 送入；HTTP endpoint 留給系統層那條線的 Java 步驟。 | Dart 步驟與 App 在同一個行程，不必繞 HTTP。 |
 | MODIFY | `specs/truth/techstack.md` -> 測試與驗證「BDD 共用的後端資料準備」列 | 補上員工 App 主線經橋接服務呼叫 `BackendChannel`。 | 使用它的測試線多了一種呼叫方式。 |
 | ADD | `specs/truth/techstack.md` -> 測試與驗證「員工 App 主線呼叫後端資料準備的橋接服務」列 | `app/bdd-support/` 裡只聽本機的小 HTTP 服務，收方法名與參數，轉呼叫 `BackendChannel`。 | Dart 不能直接呼叫 Java；不用 Dart 重寫一份資料準備。 |
-| MODIFY | `specs/truth/techstack.md` -> 前端「員工端 App 框架」列 | 驗收測試的位置從 `app/bdd/` 改成 `app/mobile/integration_test/`，系統層的少數劇本在 `app/bdd/`。 | 跟著主線搬。 |
+| MODIFY | `specs/truth/techstack.md` -> 前端「員工端 App 框架」列 | 驗收測試的位置從 `app/bdd/` 改成 `app/mobile/integration_test/`，系統層的少數劇本在 `app/bdd/`；Flutter 版本從 stable 3.47 升到 stable 3.50。 | 跟著主線搬；使用者於 2026-12-02 決定正式升版，這一版的驗證都是在 3.50.1 上跑的。 |
 | MODIFY | `specs/truth/techstack.md` -> 不引入「iOS 專屬 BDD runner 與 Maestro」 | 理由改成：主線採 `integration_test`、系統層採 Appium ＋ Cucumber-JVM。 | 原理由寫的是雙平台採 Appium。 |
 | MODIFY | `specs/truth/techstack.md` -> 不引入「`appium-flutter-driver`、`appium-flutter-integration-driver`」 | 仍不採用；理由改成主線已直接用 `integration_test`，不需要再經 Appium 繞一層。 | 原理由「不把測試 harness 編進 App」已不成立。 |
 | ADD | `specs/truth/techstack.md` -> 不引入「`bdd_widget_test`」 | 中文步驟轉不出可用的 Dart 函式名。 | spike 實測。 |

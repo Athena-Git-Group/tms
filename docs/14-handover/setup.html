@@ -46,7 +46,7 @@
   </ul>
   <p class="group-t">App 側（員工 App 與 App 驗收）</p>
   <ul class="check">
-    <li><label><input type="checkbox"><span><b>Flutter 3.47.9 stable（Dart 3.13.7）</b>：<code>app/mobile/pubspec.yaml:22</code> 要求 <code>sdk: ^3.13.7</code>。</span></label></li>
+    <li><label><input type="checkbox"><span><b>Flutter 3.50.1 stable（Dart 3.14.0）</b>：<code>app/mobile/pubspec.yaml:22</code> 要求 <code>sdk: ^3.14.0</code>。</span></label></li>
     <li><label><input type="checkbox"><span><b>Xcode＋iOS simulator</b>：App 驗收的兩條線都只跑 iOS simulator，用 <code>xcrun simctl list devices</code> 查自己的 UDID。</span></label></li>
     <li><label><input type="checkbox"><span><b>Appium server 3.9.0＋XCUITest driver</b>：只有 App 驗收的 Appium 線（3 個要靠手機系統的場景）用得到，主線不需要。<b>不要裝 appium-flutter-driver</b>，專案刻意不用它。</span></label></li>
   </ul>
@@ -65,7 +65,7 @@
         <tr><td><b>JDK 25</b></td><td>openjdk 25.0.2</td><td>後端與 <code>app/</code> 底下三個 Java 專案</td><td><code>/usr/libexec/java_home -v 25</code>；原機器預設 <code>JAVA_HOME</code> 是 17</td></tr>
         <tr><td>Maven</td><td>3.9.11</td><td>所有 Java 專案</td><td>後端用 <code>./tms/mvnw</code>；<code>app/*</code> 沒有 wrapper</td></tr>
         <tr><td>Docker（OrbStack）</td><td>OrbStack 內建 Docker 29</td><td>開發用 Postgres、Kafka 與照片模擬服務；後端測試的 Testcontainers</td><td><code>docker context ls</code>；Testcontainers 要多帶 <code>-DargLine="-Dapi.version=1.44"</code>（<a href="pitfalls.html#setup-traps">原因</a>）</td></tr>
-        <tr><td>Flutter</td><td>3.47.9 stable（Dart 3.13.7）</td><td>員工 App、App 的單元測試與 App 驗收主線</td><td><code>flutter --version</code></td></tr>
+        <tr><td>Flutter</td><td>3.50.1 stable（Dart 3.14.0）</td><td>員工 App、App 的單元測試與 App 驗收主線</td><td><code>flutter --version</code></td></tr>
         <tr><td>Xcode＋iOS simulator</td><td>—</td><td>App 驗收（主線與 Appium 線）</td><td><code>xcrun simctl list devices</code>。原機器可用的是 <code>iPhone 18 Pro</code>（<code>B07951C2-DF41-4AF6-9C98-0DFC7413ED8C</code>）。主線的腳本會自己挑一台；Appium 線的腳本寫死的預設 UDID 已不存在，要用 <code>UDID=</code> 指定</td></tr>
         <tr><td>Appium server</td><td>3.9.0＋XCUITest driver</td><td>App 驗收的 Appium 線</td><td><code>appium --version</code>、<code>appium driver list --installed</code></td></tr>
         <tr><td>Node.js＋npm</td><td>—</td><td>vite 開發伺服器</td><td>腳本會自己 <code>npm ci</code></td></tr>
@@ -108,7 +108,7 @@ bash app/web-bdd/run-feature.sh frontdesk-web/待派單/待派單清單.feature 
     <thead><tr><th>路徑</th><th>是什麼</th><th>技術</th></tr></thead>
     <tbody>
       <tr><td><code>tms/</code></td><td>Java 後端，模組化單體（一個部署單位，裡面按業務切套件）；也包含後端行為規格測試</td><td>Spring Boot 4.1.1、JDK 25</td></tr>
-      <tr><td><code>app/mobile/</code></td><td>員工 App（房務、工務、主管）；<code>integration_test/</code> 是員工 App 驗收的主線，測試與 App 編成同一個執行檔</td><td>Flutter 3.47.9、<code>integration_test</code></td></tr>
+      <tr><td><code>app/mobile/</code></td><td>員工 App（房務、工務、主管）；<code>integration_test/</code> 是員工 App 驗收的主線，測試與 App 編成同一個執行檔</td><td>Flutter 3.50.1、<code>integration_test</code></td></tr>
       <tr><td><code>app/web/</code></td><td>櫃檯網頁與住客掃碼網頁</td><td>React 19.3.1、Vite 8.3.8</td></tr>
       <tr><td><code>app/bdd/</code></td><td>員工 App 驗收的 Appium 線：只跑 3 個要靠手機系統的場景</td><td>Cucumber-JVM＋Appium</td></tr>
       <tr><td><code>app/web-bdd/</code></td><td>櫃檯／住客網頁驗收</td><td>Cucumber-JVM＋Playwright</td></tr>
@@ -135,7 +135,7 @@ tms/   獨立；自己的行為規格測試在 tms/src/test，不用 bdd-support
       <thead><tr><th>路徑</th><th>是什麼</th><th>技術</th></tr></thead>
       <tbody>
         <tr><td><code>tms/</code></td><td>Java 後端；也包含後端行為規格測試（測試線 1）</td><td>Spring Boot 4.1.1、JDK 25、Maven（<code>com.athena:tms:0.0.1-SNAPSHOT</code>）</td></tr>
-        <tr><td><code>app/mobile/</code></td><td>員工 App；<code>integration_test/</code> 是員工 App 驗收的主線（測試線 2 的 262 個場景），<code>test/</code> 是單元測試</td><td>Flutter 3.47.9，套件名 <code>tms_staff_app</code>；驗收用 <code>integration_test</code>＋<code>cucumber_gherkin</code></td></tr>
+        <tr><td><code>app/mobile/</code></td><td>員工 App；<code>integration_test/</code> 是員工 App 驗收的主線（測試線 2 的 262 個場景），<code>test/</code> 是單元測試</td><td>Flutter 3.50.1，套件名 <code>tms_staff_app</code>；驗收用 <code>integration_test</code>＋<code>cucumber_gherkin</code></td></tr>
         <tr><td><code>app/web/</code></td><td>櫃檯網頁與住客掃碼網頁</td><td>React 19.3.1、Vite 8.3.8、Vitest 5.1.0、Tailwind 4、<code>@tanstack/react-query</code>、<code>@dnd-kit</code></td></tr>
         <tr><td><code>app/bdd/</code></td><td>員工 App 驗收的 Appium 線（測試線 2 裡帶 <code>@appium</code> 標籤的 3 個場景）</td><td>Cucumber-JVM＋Appium java-client，獨立 Maven 專案</td></tr>
         <tr><td><code>app/web-bdd/</code></td><td>櫃檯／住客網頁驗收（測試線 3）</td><td>Cucumber-JVM＋Playwright for Java，獨立 Maven 專案</td></tr>
