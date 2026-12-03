@@ -1,9 +1,7 @@
 package com.athena.app.bdd;
 
 import com.athena.bddsupport.BackendChannel;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.ios.IOSDriver;
@@ -27,13 +25,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public class AppiumWorld {
@@ -45,8 +40,6 @@ public class AppiumWorld {
     private static final Duration BACKDOOR_READY_TIMEOUT = Duration.ofSeconds(15);
     private static final Duration NOTIFICATION_FIND_TIMEOUT = Duration.ofSeconds(4);
     private static final int MAX_LIST_SCROLLS = 6;
-
-    private static final int MAX_BACK_TAPS = 3;
 
     private static final int MAX_LOGIN_ATTEMPTS = 2;
     private static final Duration LOGIN_TIMEOUT = Duration.ofSeconds(25);
@@ -65,22 +58,10 @@ public class AppiumWorld {
 
     private final Map<String, BackendChannel.CreatedStaff> staffByName = new LinkedHashMap<>();
 
-    private final java.util.Map<String, DeferredStart> roomsToStartInApp = new java.util.LinkedHashMap<>();
-
     private Path lastPushPayloadFile;
     private String lastPushTitle;
 
-    private BackendChannel.CreatedStaff notificationViewer;
-
     private BackendChannel.CreatedStaff loggedInStaff;
-
-    private String currentTaskRoomNo;
-
-    private OptionalInt offlineWindowPendingCount;
-
-    private Map<String, String> offlineWindowTaskStates;
-
-    private Map<String, String> offlineWindowUnitStates;
 
     private static volatile AppiumDriver driver;
     private static volatile boolean shutdownHookRegistered;
@@ -179,23 +160,11 @@ public class AppiumWorld {
         return driver;
     }
 
-    public void stop() {
-        if (driver != null) {
-            driver.quit();
-            driver = null;
-        }
-    }
-
     private void resetAppState() {
         staffByName.clear();
         lastPushPayloadFile = null;
         lastPushTitle = null;
-        notificationViewer = null;
         loggedInStaff = null;
-        currentTaskRoomNo = null;
-        offlineWindowPendingCount = null;
-        offlineWindowTaskStates = null;
-        offlineWindowUnitStates = null;
         resetAppInPlaceOrRelaunch();
         backend.resetBusinessData();
         backend.resetBackendClock();
@@ -268,7 +237,6 @@ public class AppiumWorld {
             }
             return;
         }
-        settleDeferredStartsViaBackendExcept(staff);
         postBackdoorJson("/remembered-account", "{\"employee\":null}");
         JsonNode session = LOGIN_VIA_SCREEN ? null : backend.loginResponse(staff);
         if (session == null || session.path("mustChangePassword").asBoolean()) {
@@ -315,27 +283,6 @@ public class AppiumWorld {
         return "engineering".equals(staff.dept()) ? "engHome.screen" : "home.screen";
     }
 
-    public void ensureOnEngineeringPool(BackendChannel.CreatedStaff staff) {
-        ensureLoggedInAs(staff);
-        Duration timeout = Duration.ofSeconds(10);
-        if (!driver().findElements(byTestId("engPool.screen")).isEmpty()) {
-            return;
-        }
-        waitForTestId("engHome.screen", timeout);
-        waitForLabelContaining("待認領", timeout).click();
-        waitForTestId("engPool.screen", timeout);
-    }
-
-    public void ensureOnEngineeringHome(BackendChannel.CreatedStaff staff) {
-        ensureLoggedInAs(staff);
-        Duration timeout = Duration.ofSeconds(10);
-        if (!driver().findElements(byTestId("engHome.screen")).isEmpty()) {
-            return;
-        }
-        waitForLabelContaining("首頁", timeout).click();
-        waitForTestId("engHome.screen", timeout);
-    }
-
     public void ensureOnPool(BackendChannel.CreatedStaff staff) {
         ensureLoggedInAs(staff);
         Duration timeout = Duration.ofSeconds(10);
@@ -345,237 +292,6 @@ public class AppiumWorld {
         waitForTestId("home.screen", timeout);
         waitForLabelContaining("待認領", timeout).click();
         waitForTestId("pool.screen", timeout);
-    }
-
-    public void tapUntilVisible(String tapId, String expectedId, Duration timeout) {
-        tapTestId(tapId, timeout);
-        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-        while (System.nanoTime() < deadline) {
-            if (!driver().findElements(byTestId(expectedId)).isEmpty()) {
-                return;
-            }
-            sleep(200);
-        }
-        if (!driver().findElements(byTestId(tapId)).isEmpty()) {
-            tapTestId(tapId, timeout);
-        }
-        waitForTestId(expectedId, timeout);
-    }
-
-    public void ensureOnHome(Duration timeout) {
-        for (int i = 0; i < MAX_BACK_TAPS; i++) {
-            if (!driver().findElements(byTestId("home.screen")).isEmpty()) {
-                return;
-            }
-            if (!driver().findElements(byTestId("celebrate.screen")).isEmpty()) {
-                tapTestId("celebrate.back-home-button", timeout);
-                sleep(300);
-                continue;
-            }
-            List<WebElement> back = driver().findElements(byTestId("nav.back-button"));
-            if (back.isEmpty()) {
-                back = driver().findElements(AppiumBy.accessibilityId("Back"));
-            }
-            if (back.isEmpty()) {
-                break;
-            }
-            back.get(0).click();
-            sleep(300);
-        }
-        waitForTestId("home.screen", timeout);
-    }
-
-    public void ensureOnTaskDetail(BackendChannel.CreatedStaff staff, String roomNo) {
-        ensureLoggedInAs(staff);
-        currentTaskRoomNo = roomNo;
-        Duration timeout = Duration.ofSeconds(10);
-        if (driver().findElements(byTestId("task.screen")).isEmpty()
-                || driver().findElements(byTestId("task.nav." + roomNo)).isEmpty()) {
-            ensureOnHome(timeout);
-            tapTestId("home.task." + roomNo + ".card", timeout);
-            waitForTestId("task.screen", timeout);
-        }
-        startInAppIfPending(roomNo, timeout);
-    }
-
-    public void openAskPanel(BackendChannel.CreatedStaff staff, String roomNo) {
-        Duration timeout = Duration.ofSeconds(10);
-        if (!driver().findElements(byTestId("ask.sheet")).isEmpty()) {
-            return;
-        }
-        ensureOnTaskDetail(staff, roomNo);
-        tapTestId("task.ask-button", timeout);
-        waitForTestId("ask.suggestion.0", timeout);
-    }
-
-    private void startInAppIfPending(String roomNo, Duration timeout) {
-        if (roomsToStartInApp.remove(roomNo) == null) {
-            return;
-        }
-        tapTestId("task.primary-button", timeout);
-        long deadline = System.nanoTime() + timeout.toNanos();
-        while (System.nanoTime() < deadline) {
-            if ("doing".equals(String.valueOf(taskRowByRoomNo(roomNo).get("state")))) {
-                return;
-            }
-            sleep(200);
-        }
-        throw new AssertionError("在 App 按下「開始」後，後端沒有把「" + roomNo
-                + "」轉成進行中（逾時 " + timeout.getSeconds() + "s）");
-    }
-
-    public void settleDeferredStarts() {
-        for (Map.Entry<String, DeferredStart> entry :
-                new java.util.LinkedHashMap<>(roomsToStartInApp).entrySet()) {
-            ensureOnTaskDetail(entry.getValue().staff(), entry.getKey());
-        }
-    }
-
-    private record DeferredStart(BackendChannel.CreatedStaff staff) {
-    }
-
-    private void settleDeferredStartsViaBackendExcept(BackendChannel.CreatedStaff loggingIn) {
-        for (Map.Entry<String, DeferredStart> entry :
-                new java.util.LinkedHashMap<>(roomsToStartInApp).entrySet()) {
-            BackendChannel.CreatedStaff owner = entry.getValue().staff();
-            if (owner.id().equals(loggingIn.id())) {
-                continue;
-            }
-            Map<String, Object> row = taskRowByRoomNo(entry.getKey());
-            backend.postTaskAction((UUID) row.get("id"), "start", owner);
-            roomsToStartInApp.remove(entry.getKey());
-        }
-    }
-
-    public void goOffline() {
-        boolean alreadyInOfflineWindow = offlineWindowPendingCount != null;
-        if (loggedInStaff == null) {
-            ensureLoggedInAs(onlyOperator());
-        }
-        postBackdoorJson("/offline", "{\"offline\":true}");
-        if (alreadyInOfflineWindow) {
-            return;
-        }
-        offlineWindowPendingCount = OptionalInt.of(pendingSyncCountInApp());
-        offlineWindowTaskStates = taskStatesByRoomNo();
-        offlineWindowUnitStates = backendUnitStatesNow();
-    }
-
-    public Map<String, String> offlineWindowUnitStates() {
-        if (offlineWindowUnitStates == null) {
-            throw new IllegalStateException(
-                    "目前這個離線視窗沒有量到開場的後端狀態，無從比對操作前後的狀態。"
-                            + "手機要嘛還沒切到離線，要嘛切過之後又恢復連線把基準清掉了");
-        }
-        return offlineWindowUnitStates;
-    }
-
-    public Map<String, String> backendUnitStatesNow() {
-        long tenantId = backend.ensureTenant();
-        Map<String, String> states = new LinkedHashMap<>();
-        for (Map<String, Object> row : backend.queryRows("""
-                SELECT t.id, t.state, t.type, r.room_no FROM tasks t
-                  JOIN rooms r ON r.tenant_id = t.tenant_id AND r.id = t.room_id
-                 WHERE t.tenant_id = ? ORDER BY t.created_at, t.id
-                """, tenantId)) {
-            String key = "repair".equals(String.valueOf(row.get("type")))
-                    ? "task:" + row.get("id") : "task:" + row.get("room_no");
-            states.put(key, String.valueOf(row.get("state")));
-        }
-        for (Map<String, Object> row : backend.queryRows("""
-                SELECT rt.ticket_no, t.state, rt.verified_by, rt.verified_at FROM repair_tickets rt
-                  JOIN tasks t ON t.tenant_id = rt.tenant_id AND t.id = rt.task_id
-                 WHERE rt.tenant_id = ? ORDER BY rt.ticket_no
-                """, tenantId)) {
-            states.put("ticket:" + row.get("ticket_no"), row.get("state") + "|verified_by="
-                    + row.get("verified_by") + "|verified_at=" + row.get("verified_at"));
-        }
-        return states;
-    }
-
-    public void goOnline() {
-        postBackdoorJson("/offline", "{\"offline\":false}");
-        offlineWindowPendingCount = null;
-        offlineWindowTaskStates = null;
-        offlineWindowUnitStates = null;
-    }
-
-    public OptionalInt offlineWindowPendingCount() {
-        if (offlineWindowPendingCount == null) {
-            throw new IllegalStateException(
-                    "目前這個離線視窗沒有量到開場的待送出筆數，無從比對操作前後的筆數。"
-                            + "手機要嘛還沒切到離線，要嘛切過之後又恢復連線把基準清掉了");
-        }
-        return offlineWindowPendingCount;
-    }
-
-    public String offlineWindowTaskState(String roomNo) {
-        if (offlineWindowTaskStates == null) {
-            throw new IllegalStateException(
-                    "目前這個離線視窗沒有量到開場的後端狀態，無從比對操作前後的狀態。"
-                            + "手機要嘛還沒切到離線，要嘛切過之後又恢復連線把基準清掉了");
-        }
-        String state = offlineWindowTaskStates.get(roomNo);
-        if (state == null) {
-            throw new IllegalStateException(
-                    "切到離線時後端沒有「" + roomNo + "」這一筆任務，無從比對操作前後的狀態");
-        }
-        return state;
-    }
-
-    private Map<String, String> taskStatesByRoomNo() {
-        List<Map<String, Object>> rows = backend.queryRows(
-                """
-                SELECT r.room_no AS room_no, t.state AS state FROM tasks t
-                  JOIN rooms r ON r.tenant_id = t.tenant_id AND r.id = t.room_id
-                 WHERE t.tenant_id = ? AND t.type <> 'repair'
-                """, backend.ensureTenant());
-        Map<String, String> states = new LinkedHashMap<>();
-        for (Map<String, Object> row : rows) {
-            states.put(String.valueOf(row.get("room_no")), String.valueOf(row.get("state")));
-        }
-        return states;
-    }
-
-    public Map<String, Object> taskRowByRoomNo(String roomNo) {
-        List<Map<String, Object>> rows = backend.queryRows(
-                """
-                SELECT t.* FROM tasks t
-                  JOIN rooms r ON r.tenant_id = t.tenant_id AND r.id = t.room_id
-                 WHERE t.tenant_id = ? AND r.room_no = ? AND t.type <> 'repair'
-                """, backend.ensureTenant(), roomNo);
-        if (rows.size() != 1) {
-            throw new IllegalStateException(
-                    "房號「" + roomNo + "」在後端有 " + rows.size() + " 筆任務，無法以房號唯一指認");
-        }
-        return rows.get(0);
-    }
-
-    public void enteredTaskDetail(String roomNo) {
-        currentTaskRoomNo = roomNo;
-    }
-
-    public boolean hasCurrentTaskRoomNo() {
-        return currentTaskRoomNo != null;
-    }
-
-    public String currentTaskRoomNo() {
-        if (currentTaskRoomNo == null) {
-            throw new IllegalStateException("這個情境還沒有打開過任何任務頁，無從判斷是哪一間房");
-        }
-        return currentTaskRoomNo;
-    }
-
-    public void setNotificationViewer(BackendChannel.CreatedStaff staff) {
-        this.notificationViewer = staff;
-    }
-
-    public BackendChannel.CreatedStaff notificationViewer() {
-        if (notificationViewer == null) {
-            throw new IllegalStateException(
-                    "通知中心的當事員工尚未設定——場景是否漏了「X 的通知中心已有以下通知」或「X 已在 App 打開通知中心」？");
-        }
-        return notificationViewer;
     }
 
     public BackendChannel.CreatedStaff loggedInStaff() {
@@ -644,11 +360,6 @@ public class AppiumWorld {
         }
     }
 
-    public String labelOf(String id) {
-        List<WebElement> found = driver().findElements(byTestId(id));
-        return found.isEmpty() ? null : found.get(0).getAttribute("label");
-    }
-
     public BackendChannel.CreatedStaff staff(String name) {
         BackendChannel.CreatedStaff staff = staffByName.get(name);
         if (staff == null) {
@@ -656,46 +367,6 @@ public class AppiumWorld {
                     "員工「" + name + "」尚未建立——場景是否漏了背景句「飯店有以下員工」？");
         }
         return staff;
-    }
-
-    public BackendChannel.CreatedStaff onlyManager() {
-        List<BackendChannel.CreatedStaff> managers = staffByName.values().stream()
-                .filter(s -> "manager".equals(s.role()))
-                .toList();
-        if (managers.size() != 1) {
-            throw new IllegalStateException("本情境有 " + managers.size()
-                    + " 位主管，無法推定查房者；背景「飯店有以下員工」需要剛好一位部門為「主管」的員工");
-        }
-        return managers.get(0);
-    }
-
-    public BackendChannel.CreatedStaff onlyEngineer() {
-        List<BackendChannel.CreatedStaff> engineers = staffByName.values().stream()
-                .filter(s -> "engineering".equals(s.dept()))
-                .toList();
-        if (engineers.size() != 1) {
-            throw new IllegalStateException("本情境有 " + engineers.size()
-                    + " 位工務，無法推定處理人；背景「飯店有以下員工」需要剛好一位部門為「工務」的員工");
-        }
-        return engineers.get(0);
-    }
-
-    private BackendChannel.CreatedStaff onlyFieldStaff() {
-        List<BackendChannel.CreatedStaff> fieldStaff = staffByName.values().stream()
-                .filter(s -> s.dept() != null)
-                .toList();
-        if (fieldStaff.size() != 1) {
-            throw new IllegalStateException("本情境有 " + fieldStaff.size()
-                    + " 位現場員工，無法推定操作人；背景「飯店有以下員工」需要剛好一位有部門的員工");
-        }
-        return fieldStaff.get(0);
-    }
-
-    private BackendChannel.CreatedStaff onlyOperator() {
-        if (staffByName.size() == 1) {
-            return staffByName.values().iterator().next();
-        }
-        return onlyFieldStaff();
     }
 
     public void seedStaff(String name, String deptChinese, String roleChinese, Integer floor,
@@ -725,74 +396,6 @@ public class AppiumWorld {
         backend.setCredentials(old.id(), loginId, password);
         staffByName.put(name, new BackendChannel.CreatedStaff(
                 old.id(), old.name(), loginId, password, old.role(), old.dept()));
-    }
-
-    public void seedStaff(String name, String deptChinese) {
-        seedStaff(name, deptChinese, null);
-    }
-
-    public void seedStaff(String name, String deptChinese, Integer floor) {
-        staffByName.computeIfAbsent(name, n -> {
-            if ("主管".equals(deptChinese) || "值班經理".equals(deptChinese)) {
-                return backend.createManagerLikeStaff(n, BackendChannel.role(deptChinese), "active");
-            }
-            BackendChannel.CreatedStaff created =
-                    backend.createFieldStaff(n, BackendChannel.dept(deptChinese), "active");
-            if (floor != null) {
-                backend.assignPlanRoom(created.id(), floor);
-            }
-            return created;
-        });
-    }
-
-    public void seedTasks(String staffName, List<TaskFixture> tasks) {
-        BackendChannel.CreatedStaff assignee = staff(staffName);
-        List<TaskFixture> ordered = new ArrayList<>(tasks.size());
-        List<TaskFixture> endingInDoing = new ArrayList<>();
-        for (TaskFixture task : tasks) {
-            if ("doing".equals(BackendChannel.taskState(task.status()))
-                    && !startableInApp("doing", task)) {
-                endingInDoing.add(task);
-            } else {
-                ordered.add(task);
-            }
-        }
-        ordered.addAll(endingInDoing);
-
-        for (TaskFixture task : ordered) {
-            String stateCode = BackendChannel.taskState(task.status());
-            Integer workedMinutes = task.elapsedMinutes() > 0 ? task.elapsedMinutes() : null;
-            if (startableInApp(stateCode, task)) {
-                stateCode = "accepted";
-                roomsToStartInApp.put(task.roomNo(), new DeferredStart(assignee));
-            }
-            UUID taskId = backend.createTask(
-                    task.roomNo(),
-                    task.content(),
-                    task.categoryChinese() == null
-                            ? "cleaning"
-                            : BackendChannel.taskType(task.categoryChinese()),
-                    "housekeeping",
-                    task.estMinutes(),
-                    stateCode,
-                    assignee,
-                    workedMinutes,
-                    task.pausedReason(),
-                    task.inspectionWaived() || "完成 · 免查房".equals(task.status()));
-            if (task.redoCount() != null) {
-                backend.setRedoCount(taskId, task.redoCount());
-            }
-        }
-    }
-
-    private static boolean startableInApp(String stateCode, TaskFixture task) {
-        if (!"doing".equals(stateCode) || task.pausedReason() != null) {
-            return false;
-        }
-        if (task.inspectionWaived()) {
-            return false;
-        }
-        return task.elapsedMinutes() == 0;
     }
 
     public void ensurePoolTask(String roomNo, String content) {
@@ -860,68 +463,6 @@ public class AppiumWorld {
             throw new IOException("GET " + path + " -> HTTP " + response.statusCode());
         }
         return response.body();
-    }
-
-    public OffsetDateTime injectedDeviceClock() {
-        String body;
-        try {
-            body = httpGet("/state");
-        } catch (IOException e) {
-            throw new IllegalStateException("讀測試後門 /state 失敗", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("讀測試後門 /state 時被中斷", e);
-        }
-        try {
-            JsonNode state = new ObjectMapper().readTree(body);
-            JsonNode injected = state.get("injectedClockIso");
-            return injected == null || injected.isNull()
-                    ? null
-                    : OffsetDateTime.parse(injected.asText());
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("測試後門 /state 回應不是合法 JSON：" + body, e);
-        }
-    }
-
-    public OffsetDateTime deviceNow() {
-        OffsetDateTime injected = injectedDeviceClock();
-        return injected != null ? injected : OffsetDateTime.now();
-    }
-
-    public int pendingSyncCountInApp() {
-        String body;
-        try {
-            body = httpGet("/state");
-        } catch (IOException e) {
-            throw new IllegalStateException("讀測試後門 /state 失敗", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("讀測試後門 /state 時被中斷", e);
-        }
-        try {
-            JsonNode state = new ObjectMapper().readTree(body);
-            JsonNode pending = state.get("pendingSyncCount");
-            if (pending == null || pending.isNull()) {
-                throw new IllegalStateException("測試後門 /state 沒有回 pendingSyncCount：" + body);
-            }
-            return pending.asInt();
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("測試後門 /state 回應不是合法 JSON：" + body, e);
-        }
-    }
-
-    public void waitForPendingSyncDrained(Duration timeout) {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        int remaining = pendingSyncCountInApp();
-        while (System.nanoTime() < deadline) {
-            if (remaining == 0) {
-                return;
-            }
-            sleep(200);
-            remaining = pendingSyncCountInApp();
-        }
-        throw new AssertionError("App 本機待送出佇列沒有在 " + timeout.getSeconds()
-                + "s 內清空，還剩 " + remaining + " 筆");
     }
 
     public void sendPush(String title, String body, String dest, String room, String taskId, String highlight) {
@@ -1119,18 +660,6 @@ public class AppiumWorld {
         return path;
     }
 
-    public List<String> describeTestIdsWithPrefix(String prefix) {
-        By locator = AppiumBy.iOSNsPredicateString("name BEGINSWITH " + nsPredicateString(prefix));
-        List<String> described = new ArrayList<>();
-        for (WebElement e : driver().findElements(locator)) {
-            try {
-                described.add(e.getAttribute("name") + "@" + e.getRect());
-            } catch (RuntimeException ignored) {
-            }
-        }
-        return described;
-    }
-
     private void dumpPageSource(String path) {
         try {
             Files.writeString(Path.of(path), driver().getPageSource(), StandardCharsets.UTF_8);
@@ -1154,24 +683,6 @@ public class AppiumWorld {
         }
         dumpPageSource("/tmp/tms-app-bdd-label-mismatch.xml");
         return actual;
-    }
-
-    public void waitForTestIdGone(String id, Duration timeout) {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        while (System.nanoTime() < deadline) {
-            if (driver().findElements(byTestId(id)).isEmpty()) {
-                return;
-            }
-            sleep(200);
-        }
-        throw new AssertionError("畫面元素 " + id + " 沒有如期消失（逾時 " + timeout.getSeconds() + "s）");
-    }
-
-    public void tapTestId(String testId, Duration timeout) {
-        withStaleRetry(testId, timeout, element -> {
-            waitForStableRect(element);
-            element.click();
-        });
     }
 
     public void tapWhenEnabled(String testId, Duration timeout) {
@@ -1208,20 +719,6 @@ public class AppiumWorld {
         return signature.toString();
     }
 
-    /** XCUITest 以點擊當下的座標落點，轉場動畫還在跑時會點到元素移動前的位置。 */
-    private void waitForStableRect(WebElement element) {
-        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-        org.openqa.selenium.Rectangle last = element.getRect();
-        while (System.nanoTime() < deadline) {
-            sleep(150);
-            org.openqa.selenium.Rectangle now = element.getRect();
-            if (now.equals(last)) {
-                return;
-            }
-            last = now;
-        }
-    }
-
     /** Flutter 在轉場或 rebuild 時會重發 semantics 節點，先前拿到的 element handle 會失效。 */
     private void withStaleRetry(String testId, Duration timeout, java.util.function.Consumer<WebElement> action) {
         try {
@@ -1250,10 +747,6 @@ public class AppiumWorld {
             return AppiumBy.id(androidAppPackage + ":id/" + id);
         }
         return AppiumBy.accessibilityId(id);
-    }
-
-    public String platform() {
-        return platform;
     }
 
     static String jsonString(String s) {
@@ -1335,40 +828,9 @@ public class AppiumWorld {
         }
     }
 
-    public void deleteLocalPreference(String key) {
-        runSimctl("spawn", udid, "defaults", "delete", preferencesDomain(), "flutter." + key);
-    }
-
     public void restartApp() {
         relaunchApp();
         loggedInStaff = null;
-        currentTaskRoomNo = null;
-        offlineWindowPendingCount = null;
-        offlineWindowTaskStates = null;
-        offlineWindowUnitStates = null;
-    }
-
-    public void ensureOnScreenRoot(String screenId, Duration timeout) {
-        for (int i = 0; i < MAX_BACK_TAPS; i++) {
-            if (!driver().findElements(byTestId(screenId)).isEmpty()) {
-                return;
-            }
-            if (!driver().findElements(byTestId("celebrate.screen")).isEmpty()) {
-                tapTestId("celebrate.back-home-button", timeout);
-                sleep(300);
-                continue;
-            }
-            List<WebElement> back = driver().findElements(byTestId("nav.back-button"));
-            if (back.isEmpty()) {
-                back = driver().findElements(AppiumBy.accessibilityId("Back"));
-            }
-            if (back.isEmpty()) {
-                break;
-            }
-            back.get(0).click();
-            sleep(300);
-        }
-        waitForTestId(screenId, timeout);
     }
 
     private void runSimctl(String... args) {
@@ -1411,17 +873,5 @@ public class AppiumWorld {
             throw new IllegalStateException("命令逾時：" + String.join(" ", command));
         }
         return process.exitValue();
-    }
-
-    public record TaskFixture(
-            String roomNo,
-            String content,
-            String categoryChinese,
-            Integer estMinutes,
-            String status,
-            int elapsedMinutes,
-            Integer redoCount,
-            String pausedReason,
-            boolean inspectionWaived) {
     }
 }

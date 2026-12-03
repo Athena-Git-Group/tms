@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# 跑 ios-app 全部模組的 Cucumber 情境，一次約 60–90 分鐘。
+# Appium 線：只跑 specs/truth/features/ios-app/ 裡帶 @appium 標籤的劇本
+# （要系統通知橫幅、真的重開 App、系統鍵盤的那幾個）。篩選寫在 RunTruthFeaturesTest。
+# 其餘劇本由主線跑，見 app/mobile/run-bdd.sh。
 # 用法： app/bdd/run-all.sh
 # 要先裝好： flutter、xcrun（Xcode command line tools）、appium 3.x（含 xcuitest driver）。
 # 可覆寫的環境變數見 app/bdd/lib/env.sh。
@@ -19,7 +21,7 @@ build_and_install_app
 log "3/5 起 Appium server"
 start_appium
 
-log "4/5 跑全量 ios-app 的 Cucumber 情境（RunTruthFeaturesTest）"
+log "4/5 跑帶 @appium 標籤的 Cucumber 劇本（RunTruthFeaturesTest）"
 set +e
 JAVA_HOME="$(/usr/libexec/java_home -v 25)" \
   mvn -f "$BDD_DIR/pom.xml" test \

@@ -12,7 +12,19 @@ class ManagerQueuesStore extends ValueNotifier<ManagerQueues?> {
     } catch (_) {
       return;
     }
+    // 等後端回來的這段時間，主管首頁可能已經離開（登出、換頁），這個 store 也跟著釋放了。
+    if (_disposed) {
+      return;
+    }
     value = queues;
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   int? countOf(String queue) {

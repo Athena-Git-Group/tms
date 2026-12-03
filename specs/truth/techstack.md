@@ -15,7 +15,7 @@
 
 | 類別 | 採用技術 | 用途 |
 | --- | --- | --- |
-| 員工端 App 框架 | `Flutter`（stable 3.47），單一程式碼庫支援 iOS ＋ Android 雙平台 | 房務／工務員工的接單、執行、工務單、查一下；App 程式碼在本 repo `app/`，BDD harness 在 `app/bdd/`；iOS 先行，Android 待本機裝 SDK 後跟進；**有條件採用**——gate 在一日 Appium spike，失敗則改採 React Native |
+| 員工端 App 框架 | `Flutter`（stable 3.50），單一程式碼庫支援 iOS ＋ Android 雙平台 | 房務／工務員工的接單、執行、工務單、查一下；App 程式碼在本 repo `app/`，驗收測試在 `app/mobile/integration_test/`，少數要靠手機系統本身的劇本在 `app/bdd/`；iOS 先行，Android 待本機裝 SDK 後跟進；**有條件採用**——gate 在一日 Appium spike，失敗則改採 React Native |
 | App 推播 | `firebase_messaging` | 員工推播事件的收件與導頁；已知 iOS `getInitialMessage()` 歷史缺陷，F3 推播為第一支落地的 Appium 金絲雀情境 |
 | App 相機與照片 | `image_picker`（打開系統相機拍攝、打開系統相簿選取；以 `maxWidth`／`maxHeight` 1600、`imageQuality` 80 縮放並壓成 JPEG） | 工務單照片 1–3 張的拍攝、選取與壓縮；「房號 · 拍攝時間」浮水印只疊在畫面上，不畫進照片；`--dart-define=TEST_BACKDOOR=true` 的測試版不打開相機，回固定的測試照片；照片以 `ApiClient` 讀回、依照片 id 放記憶體快取顯示 |
 | App 掃碼 | `mobile_scanner` | 住客 QR 掃碼進需求；已知從 Sheet 進入後黑屏風險，需鎖版本並做 dispose／re-init |
@@ -72,12 +72,14 @@
 | --- | --- | --- |
 | 後端 BDD techstack | `Cucumber-JVM` ＋ `Spring Boot Test` | 後端 E2E：跑後端 Gherkin，以真實 HTTP 打 API，並斷言資料庫權威狀態與 outbox |
 | 後端 E2E 依賴 | `Testcontainers`（PostgreSQL、Kafka、`fake-gcs-server`） | 測試時啟動真的資料庫、訊息佇列與照片儲存模擬服務；照片真的寫進模擬服務再讀出比對 |
-| 員工 App BDD techstack | `Appium` ＋ `Cucumber-JVM`（iOS：vanilla `XCUITest` driver；Android：vanilla `UiAutomator2` driver） | 一套 Gherkin ＋ 一套 Java step definitions 驅動兩平台；driver 讀取 Flutter `Semantics(identifier:)` 曝露到原生 accessibility API 的節點；與後端共用 Cucumber-JVM 生態 |
-| App 元素定位 | `Semantics(identifier:)` 掛 dot＋kebab accessibility id，Java step 層 `byTestId()` helper 分流 | iOS 以 `AppiumBy.accessibilityId(id)` 定位（對應 `accessibilityIdentifier`）；Android 以 resource-id 比對定位（`identifier` 落成 `resource-id`，不是 `content-desc`），兩平台 locator 不同，不可共用同一個呼叫 |
-| App 測試後門 | `--dart-define` 隔離的 debug build ＋ localhost debug HTTP endpoint | 可注入裝置時間、強制離線、強制第 N 張照片上傳失敗；Wave 1 App 骨架即內建，不得後補；Java step definitions 直接打，不做成隱藏 UI |
+| 員工 App BDD techstack | Flutter `integration_test` ＋ `cucumber_gherkin`（Cucumber 官方 Gherkin 解析器的 Dart 版）＋ 自寫的薄 runner，放在 `app/mobile/integration_test/` | 員工 App E2E 主線：跑 `specs/truth/features/ios-app/` 的 Gherkin，測試與 App 編成同一個執行檔，在 iOS 模擬器上操作真的畫面、連真的後端與資料庫（Android 與實機沒有跑過；橋接服務只聽電腦本機，實機連不到）；步驟的句型可用 `{string}`、`{int}`、`{word}` 或正規表示式，沒有對應步驟或同時對到兩個步驟都算失敗；feature 原文在跑測試前由 `app/mobile/tool/embed_features.dart` 轉成 Dart 常數，因為手機上讀不到 repo 的檔案；不等畫面完全靜止（App 有輪詢與計時器），改成等指定的節點出現且點得到 |
+| 員工 App 系統層 BDD techstack | `Appium` ＋ `Cucumber-JVM`（iOS：vanilla `XCUITest` driver；Android：vanilla `UiAutomator2` driver），Maven 模組 `app/bdd/` | 只跑要靠手機系統本身、或要把 App 真的關掉重開的劇本：點系統通知橫幅進 App、重開 App 後仍留著的本機狀態、用系統鍵盤登入的冒煙測試；driver 讀取 Flutter `Semantics(identifier:)` 曝露到原生 accessibility API 的節點；其餘劇本不在這條線跑 |
+| App 元素定位 | `Semantics(identifier:)` 掛 dot＋kebab accessibility id；Dart step 以 `find.bySemanticsIdentifier(id)` 定位，系統層那條線由 Java step 層 `byTestId()` helper 分流 | 主線兩平台用同一個 Dart 呼叫，文字從節點的 semantics label 讀；id 給不出來的內容（列的順序、元件收到的後端資料、沒有 id 的徽章與分頁列）直接讀畫面上的元件；系統層那條線 iOS 以 `AppiumBy.accessibilityId(id)` 定位（對應 `accessibilityIdentifier`），Android 以 resource-id 比對定位（`identifier` 落成 `resource-id`，不是 `content-desc`），兩平台 locator 不同，不可共用同一個呼叫 |
+| App 測試後門 | `--dart-define` 隔離的 debug build ＋ localhost debug HTTP endpoint | 可注入裝置時間、強制離線、強制第 N 張照片上傳失敗；Wave 1 App 骨架即內建，不得後補；不做成隱藏 UI；主線的 Dart step definitions 與 App 在同一個行程，直接呼叫後門背後的同一段程式（例如離線開關），推播從 App 收推播的同一條 MethodChannel 送入；系統層那條線的 Java step definitions 打 HTTP endpoint |
 | 櫃檯 Web BDD techstack | `Cucumber-JVM` ＋ `Playwright for Java`，獨立 Maven 模組 `app/web-bdd/` | 櫃檯 Web E2E：跑 `specs/truth/features/frontdesk-web/` 的 Gherkin，開真的瀏覽器操作畫面、連真的後端與資料庫；Java step definitions 放在自己的 glue 套件（Cucumber 用來找每句 Gherkin 對應哪段 Java 程式的 Java 套件；不在手機 App 測試線的 `com.athena.app.bdd` 底下），不會啟動 Appium |
 | 櫃檯 Web 驗收的視窗與輸入 | Playwright 的兩組瀏覽器設定：1280×720 以滑鼠操作；1180×820、WebKit 引擎（Safari 所用的瀏覽器引擎，用來近似 iPad 上的 Safari，但不等於真機）、開啟觸控 | 驗收至少涵蓋電腦最小尺寸與 iPad 橫向；觸控拖曳能否由自動化驅動由建立專案時的半日 spike 確認，真機 iPad 的觸控手感另需人工驗一次 |
-| BDD 共用的後端資料準備 | `BackendChannel`，獨立 Maven 模組 `app/bdd-support/`（放在 `src/main/java`，不含任何 Cucumber 步驟或 `@Before`） | 手機 App 與櫃檯 Web 兩條測試線共用：直接寫資料庫建飯店、員工、各狀態的單、訂房，撥後端時鐘，以某位員工的身分呼叫正式 API；`app/bdd/` 與 `app/web-bdd/` 各自引用它 |
+| BDD 共用的後端資料準備 | `BackendChannel`，獨立 Maven 模組 `app/bdd-support/`（放在 `src/main/java`，不含任何 Cucumber 步驟或 `@Before`） | 手機 App 與櫃檯 Web 的測試線共用：直接寫資料庫建飯店、員工、各狀態的單、訂房，撥後端時鐘，以某位員工的身分呼叫正式 API；`app/bdd/` 與 `app/web-bdd/` 各自引用它，員工 App 主線經下一列的橋接服務呼叫 |
+| 員工 App 主線呼叫後端資料準備的橋接服務 | `app/bdd-support/` 裡一支只聽本機的小 HTTP 服務（JDK 內建 `HttpServer`）：收方法名與參數，轉呼叫 `BackendChannel` 的同名方法，回傳 JSON | Dart 寫的步驟不能直接呼叫 Java；經這支服務重用同一份資料準備，不用 Dart 再寫一份；只在跑員工 App 驗收時啟動 |
 | 住客掃碼頁 BDD techstack | 與櫃檯 Web 同一個 `app/web-bdd/` 模組（`Cucumber-JVM` ＋ `Playwright for Java`），同一個 glue 套件，住客的步驟與頁面物件各自一個子套件；跑 `specs/truth/features/guest-web/` 的 Gherkin 做 E2E；`run-feature.sh` 的 feature 路徑可用 `guest-web/…` 指定根 | 住客情境的前提與觸發多是飯店那邊的動作（同仁認領、櫃檯回答、主管換 QR、撥時鐘），`BackendChannel` 都有或一個 helper 就補得上；不另起模組或 Node 測試線。runner 不用加：腳本一律以 `-Dcucumber.features` 指定，Cucumber 的 JUnit 引擎在這個屬性有值時忽略 runner 寫死的目錄 |
 | 住客掃碼頁驗收的視窗與輸入 | Playwright 的第三組瀏覽器設定 `phone`：WebKit、393 × 852、開啟觸控、語言預設繁體中文；規格句型寫「手機直向 393 × 852 觸控」 | 住客的規格只在 `phone` 跑；WebKit 近似 iPhone 上的 Safari，不等於真機，安全區域與工具列收放要在真機看一次 |
 | BDD 後端資料準備補的 helper | `BackendChannel` 加取房間 QR 代碼與換 QR 的 helper（以主管身分呼叫 `GET /admin/rooms/{roomNo}/qr`、`POST /admin/rooms/{roomNo}/qr/rotate`，這兩個端點不在 `/api/v1` 下），以及住客評分的 helper | 住客驗收要用真的代碼開 `/g/{代碼}`；換 QR 走正式 API 才會連坐撤銷 session，直接寫表測不到真的行為 |
@@ -91,9 +93,12 @@
 - 直接對接 APNS：iOS 推播一律經 FCM 轉送，後端只維護一種推播地址
 - LLM 問答（查一下只做關鍵字比對與出處，介面留椿）
 - 後端影像處理函式庫（照片壓縮由 App 端處理，後端只檢查是不是 JPEG 與大小後原樣存放）
-- iOS 專屬 BDD runner（XCUITest ＋ Cucumberish）與 Maestro：雙平台改採 Appium ＋ Cucumber-JVM，不另建平台專屬測試線
+- iOS 專屬 BDD runner（XCUITest ＋ Cucumberish）與 Maestro：雙平台主線採 Flutter `integration_test`，系統層採 Appium ＋ Cucumber-JVM，不另建平台專屬測試線
 - `Skip`、`Swift SDK for Android` 等跨平台工具鏈：隨 Swift 雙平台路線一併放棄，改採 Flutter 單一程式碼庫
-- `appium-flutter-driver`、`appium-flutter-integration-driver`：前者建在已棄用的 `flutter_driver` SDK 上且只能測 debug/profile build，後者要把測試 harness 編進 App；兩者都會打破 Appium 黑箱驅動與 App 實作解耦，改採 vanilla XCUITest／UiAutomator2
+- `appium-flutter-driver`、`appium-flutter-integration-driver`：前者建在已棄用的 `flutter_driver` SDK 上且只能測 debug/profile build，後者是經 Appium 去驅動編進 App 的測試 harness；主線已直接用 `integration_test`，不需要再經 Appium 繞一層，系統層那條線維持 vanilla XCUITest／UiAutomator2 從 App 外面驅動
+- `bdd_widget_test`：把步驟文字轉成 Dart 函式名，只收英數字，中文步驟轉不出可用的名稱
+- `gherkin` 套件（含建在它上面的 `flutter_gherkin`）：2022 年後沒有更新，不認得 `Rule:` 語法，改用 Cucumber 官方解析器的 Dart 版 `cucumber_gherkin`
+- 以 Appium 當員工 App 驗收主線：同一台開發機上全量實測約 38 分鐘，`integration_test` 含建置約 8 分鐘，而且看不到 App 內部的版面超出與元件誤用；Appium 只留給系統層的少數劇本
 - 純 Dart `image` 套件做照片壓縮：release build 下 decode/encode 過慢，改用 `image_picker` 本身的縮放與壓縮
 - `camera`、`flutter_image_compress`：員工只需要系統相機與系統相簿，不需要 App 內嵌取景畫面；浮水印不畫進照片，就不需要另外重新編碼
 - 讓 App 直接向雲端儲存下載照片的臨時網址（signed URL）：照片經後端轉送，等流量成為問題再改

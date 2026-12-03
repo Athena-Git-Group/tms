@@ -235,7 +235,7 @@ bash scripts/manual-env/qr.sh --all --phone    <span class="c"># 每間在住房
   <details>
     <summary>員工 App 帳號密碼都對，卻登不進去</summary>
     <div class="in">
-      <p>App 連哪個後端是編譯時決定的（編譯參數 <code>--dart-define=API_BASE_URL</code>），不是登入時。沒指定時預設連 8080。跑過員工 App 的驗收測試（<code>app/bdd</code>）後，模擬器上的 App 會被換成連 8080 或 8081 的版本，它問的是驗收測試的後端，當然找不到手動環境的帳號。</p>
+      <p>App 連哪個後端是編譯時決定的（編譯參數 <code>--dart-define=API_BASE_URL</code>），不是登入時。沒指定時預設連 8080。跑過員工 App 的驗收測試（<code>app/mobile/run-bdd.sh</code> 或 <code>app/bdd/run-all.sh</code>）後，模擬器上原本的 App 會被驗收用的版本蓋掉，那個版本連的是 8080 或 8081，問的是驗收測試的後端，當然找不到手動環境的帳號。</p>
       <p>跑 <code>status.sh</code> 看「員工 App」那行；說不是連 8083，就跑 <code>bash scripts/manual-env/app.sh</code> 重新編譯並重裝。</p>
     </div>
   </details>

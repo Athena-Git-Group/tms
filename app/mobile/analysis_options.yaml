@@ -14,6 +14,10 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # 主線入口 import 的 features.g.dart 不進版控、只由 run-bdd.sh 產生，全新 clone 沒有這個檔；
+    # 入口本身只是把產生檔接到 support/ 與 steps/，那兩處照常分析，步驟比對由 test/bdd_dry_run_test.dart 把關。
+    - integration_test/bdd_test.dart
+    - integration_test/features.g.dart
 
 linter:
   # The lint rules applied to this project can be customized in the

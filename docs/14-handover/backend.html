@@ -80,7 +80,7 @@
     </div>
   </details>
   <details>
-    <summary>三個測試專案的相依 <span class="hint">— app/bdd、app/web-bdd、app/bdd-support 的版本對照</span></summary>
+    <summary><code>app/</code> 底下三個 Java 測試專案的相依 <span class="hint">— app/bdd、app/web-bdd、app/bdd-support 的版本對照</span></summary>
     <div class="in">
     <div class="tablewrap"><table>
       <thead><tr><th>項目</th><th><code>app/bdd</code></th><th><code>app/web-bdd</code></th><th><code>app/bdd-support</code></th></tr></thead>
@@ -88,10 +88,11 @@
         <tr><td>Cucumber</td><td>7.22.1（java、picocontainer、junit-platform-engine）</td><td>同左</td><td>無</td></tr>
         <tr><td>JUnit</td><td>junit-bom 6.0.3</td><td>junit-bom 6.0.3</td><td>無</td></tr>
         <tr><td>驅動</td><td>Appium java-client 9.5.0；selenium-bom <b>釘在 4.33.0</b>（9.5.0 與 Selenium 4.34 以上不相容，<code>app/bdd/pom.xml:24-26</code>）</td><td>Playwright 1.65.0；exec-maven-plugin 3.6.3（裝瀏覽器）</td><td>—</td></tr>
-        <tr><td>其他</td><td>surefire 3.5.2、compiler 3.14.0</td><td>surefire 3.5.2；<code>PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1</code></td><td>postgresql 42.7.13、jackson-databind 2.19.4、spring-security-crypto 6.5.10（BCrypt）、spring-jcl 6.2.18、slf4j-simple 2.0.17</td></tr>
+        <tr><td>其他</td><td>surefire 3.5.2、compiler 3.14.0</td><td>surefire 3.5.2；<code>PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1</code></td><td>postgresql 42.7.13、jackson-databind 2.19.4、jackson-datatype-jsr310 2.19.4（橋接服務收送時間用）、spring-security-crypto 6.5.10（BCrypt）、spring-jcl 6.2.18、slf4j-simple 2.0.17</td></tr>
       </tbody>
     </table></div>
     <p>bdd-support 的 Spring Security（6.5.10）與 Jackson（2.19.4）版本和後端不同；它只用到 BCrypt 與 JSON，目前沒有問題。</p>
+    <p><code>app/bdd</code> 是員工 App 驗收的 Appium 線，只跑 3 個場景。員工 App 驗收的主線不是 Java 專案，它跟 App 放在一起（<code>app/mobile/integration_test/</code>），相依寫在 <code>app/mobile/pubspec.yaml</code> 的 <code>dev_dependencies</code>：Flutter SDK 內建的 <code>integration_test</code>、<code>cucumber_gherkin</code> ^43.0.0 與 <code>cucumber_messages</code> ^35.0.0。</p>
     </div>
   </details>
 </section>

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tms_staff_app/core/api_client.dart';
@@ -238,6 +239,88 @@ void main() {
       handle.dispose();
     });
   });
+  group('維修中的那張卡在手機寬度上不超出版面', () {
+    testWidgets('地點名稱很長、已做分鐘也很長時，地點以刪節號收尾', (tester) async {
+      // iPhone 17 的邏輯寬度；預設的測試畫面是 800 寬，量不出這個問題。
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pump(
+        tester,
+        _today(
+          tickets: [
+            _ticket(
+              state: 'doing',
+              roomNo: '一樓大廳公共洗手間',
+              title: '洗手台水龍頭關不緊一直滴水',
+              workedMinutes: 1250,
+            ),
+          ],
+        ),
+      );
+
+      // 版面超出時測試框架會自己判失敗；這裡再確認該看到的都還在。
+      expect(tester.takeException(), isNull);
+      expect(find.text('1250 分'), findsOneWidget);
+      expect(find.text('繼續處理'), findsOneWidget);
+    });
+
+    testWidgets('房號短時，房號完整顯示、標題吃掉其餘寬度、計時靠在這一列最右邊', (tester) async {
+      // 測試字型每個字都是正方形、比實機寬得多：402 寬時短房號就已經佔掉一半左右，
+      // 所以另外量一個較寬的畫面，確認房號明顯比一半窄時，多出來的寬度歸標題、計時仍靠右。
+      for (final width in const [402.0, 700.0]) {
+        tester.view.physicalSize = Size(width, 874);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await pump(
+          tester,
+          _today(
+            tickets: [
+              _ticket(
+                state: 'doing',
+                roomNo: '305',
+                title: '浴室排水孔堵塞積水',
+                workedMinutes: 42,
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        Finder inCard(String text) => find.descendant(
+          of: find.byType(TmsHeroCard),
+          matching: find.text(text),
+        );
+        final row = tester.getRect(
+          find.ancestor(of: inCard('305'), matching: find.byType(Row)).first,
+        );
+        final place = tester.getRect(inCard('305'));
+        final title = tester.getRect(inCard('浴室排水孔堵塞積水'));
+        final timer = tester.getRect(inCard('42 分'));
+
+        expect(
+          tester.renderObject<RenderParagraph>(inCard('305')).didExceedMaxLines,
+          isFalse,
+          reason: '畫面寬 $width 時房號被截斷',
+        );
+        // 標題從地點後面一個間距開始，一路延伸到計時前面一個間距為止。
+        expect(title.left, moreOrLessEquals(place.right + TmsSpacing.md));
+        expect(
+          title.right,
+          moreOrLessEquals(timer.left - TmsSpacing.md),
+          reason: '畫面寬 $width 時標題沒有延伸到計時前',
+        );
+        expect(
+          timer.right,
+          moreOrLessEquals(row.right),
+          reason: '畫面寬 $width 時計時沒有靠右',
+        );
+      }
+    });
+  });
+
 }
 
 EngineeringTicket _ticket({
