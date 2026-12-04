@@ -4,7 +4,8 @@
 # IDE
 .idea/
 
-# Claude / Athena 工作目錄（本機工具狀態，不進 repo；流程 skill 與其 .claude/skills 捷徑例外）
+# Claude / Athena 工作目錄（本機工具狀態，不進 repo；流程 skill 與其 .claude/skills 捷徑例外；
+# .claude/settings.json 也例外，它記著專案啟用的外掛，例如 Flutter 官方外掛）
 .agents/*
 !.agents/skills/
 .agents/skills/*
@@ -26,6 +27,7 @@
 !.agents/skills/constitution/
 .athena/*
 .claude/*
+!.claude/settings.json
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/specify
